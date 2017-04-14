@@ -349,7 +349,7 @@ code must do this. */
 
 z, y, x are pushed to stack followed by address where the format
 string `"x %d, y %x, z %d\n"` is stored, finally calling into address
-f0100918, where `cprintf` is located.
+`f0100918`, where `cprintf` is located.
 
 
 > *In the call to `cprintf`, to what does `fmt` point to? To what does*
