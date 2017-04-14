@@ -1,22 +1,22 @@
-= File descriptors
+# File descriptors
 
-== What is a file descriptor?
+## What is a file descriptor?
 
 A _file descriptor_ is a small integer representing a kernel-managed
 object that a process may read from or write to.
 
 
-== What is the purpose of file descriptor (interface)?
+## What is the purpose of file descriptor (interface)?
 
 It abstracts differences between files, pipes, and device, making them
 all look like streams of bytes.
 
-== How are new file descriptors allocated?
+## How are new file descriptors allocated?
 
 A newly allocated file descriptor is always _the lowest-numbered unused
 descriptor_ of the current process.
 
-== How is IO redirection implemented?
+## How is IO redirection implemented?
 
 Fork copies the parent's file descriptor table along with its memory,
 so that the child starts with exactly the same open files as the

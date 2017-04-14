@@ -1,2 +1,2 @@
-* [Home](Home.md)
-* [IO](IO.md)
+* [Home](Home)
+* [IO](IO)
