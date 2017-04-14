@@ -122,3 +122,51 @@ to `0x7c01`
 ```
 
 And observed that BIOS could not start boot loader.
+
+
+## Exercise #6
+
+> Examine the 8 words of memory at 0x00100000 at the point the BIOS enters
+> the boot loader, and then again at the point the boot loader enters the
+> kernel. Why are they different? What is there at the second breakpoint?
+> (You do not really need to use QEMU to answer this question - just think)
+
+`0x00100000` is the extended memory, found after `0x000fffff`. At the
+beginning it is all zeroes, because boot-loader operates in 16-bit
+real-mode, which does not have access to memory beyond 1MBytes.
+
+After switching to 32-bit protected-mode boot loader loads the kernel
+into this extended memory:
+
+```
+0x000000:    0x1badb002    0x00000000    0xe4524ffe    0x7205c766
+0x100010:    0x34000004    0x0000b812    0x220f0011    0xc0200fd8
+```
+
+
+This can be verified by cross-referencing with `obj/kern/kernel.asm`:
+
+``` assembly
+entry:
+        movw    $0x1234,0x472        # warm boot
+f0100000:    02 b0 ad 1b 00 00        add    0x1bad(%eax),%dh
+f0100006:    00 00                    add    %al,(%eax)
+f0100008:    fe 4f 52                 decb   0x52(%edi)
+f010000b:    e4                       .byte 0xe4
+
+f010000c <entry>:
+f010000c:    66 c7 05 72 04 00 00     movw   $0x1234,0x472
+f0100013:    34 12
+        # sufficient until we set up our real page table in mem_init
+        # in lab 2.
+
+        # Load the physical address of entry_pgdir into cr3.  entry_pgdir
+        # is defined in entrypgdir.c.
+        movl    $(RELOC(entry_pgdir)), %eax
+f0100015:    b8 00 00 11 00           mov    $0x110000,%eax
+        movl    %eax, %cr3
+f010001a:    0f 22 d8                 mov    %eax,%cr3
+```
+
+As visible the `0x1badb002` from debugger output matches the first
+instructions of the kernel disassembly `02 b0 ad 1b`.
