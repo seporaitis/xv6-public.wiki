@@ -1,5 +1,14 @@
 * [Home](Home)
+* CPU
+  * [Interrupts](CPU-Interrupts)
+  * [Protected mode](CPU-Protected_Mode)
+  * [Registers](CPU-Registers)
+    * [EFLAGS](CPU-Registers-EFLAGS)
+    * [CR0](CPU-Registers-CR0)
+    * [CR2](CPU-Registers-CR2)
+    * [CR3](CPU-Registers-CR3)
+    * [CR4](CPU-Registers-CR4)
 * IO
-  * [File Descriptors](IO/File_Descriptors)
-  * [Pipes](IO/Pipes)
-  * [File System](IO/File_System)
+  * [File Descriptors](IO-File_Descriptors)
+  * [File System](IO-File_System)
+  * [Pipes](IO-Pipes)
