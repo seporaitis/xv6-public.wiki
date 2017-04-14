@@ -243,3 +243,139 @@ f010002a:    ff e0                     jmp    *%eax
 f010002c <relocated>:
 relocated:
 ```
+
+
+## Example #8
+
+> Read through `kern/printf.c`, `lib/printfmt.c`, and `kern/console.c`,
+> and make sure you understand their relationship. It will become clear
+> in later labs why `printfmt.c` is located in the separate `lib`
+> directory.
+
+> *We have omitted a small fragment of code - the code necessary to*
+> *print octal numbers using patterns of the form "%o". Find and fill*
+> *in this code fragment*
+
+``` c
+    // (unsigned) octal
+    case 'o':
+        putch('0', putdat);
+        num = getuint(&ap, lflag);
+        base = 8;
+        goto number;
+```
+
+
+> *1. Explain the interface between `printf.c` and `console.c`.*
+> *Specifically, what function does `console.c` export? How is this*
+> *function used by `printf.c`.*
+
+`printf.c` provides high level console output functions, whereas
+`console.c` - close to hardware, low level, building blocks.
+
+`console.c` exports `cputchar`.
+
+Since `cprintf` interface requires function to return number of
+characters printed - `cputchar` is wrapped in `putch`, which
+increments counter every time it calls `cputchar`.
+
+
+> *Explain the following from `console.c`.*
+
+``` c
+if (crt_pos >= CRT_SIZE) {
+    int i;
+    memmove(crt_buf, crt_buf + CRT_COLS, (CRT_SIZE - CRT_COLS) * sizeof(uint16_t));
+    for (i = CRT_SIZE - CRT_COLS; i < CRT_SIZE; i++)
+        crt_buf[i] = 0x0700 | ' ';
+    crt_pos -= CRT_COLS;
+}
+```
+
+In short: if putting next char would result in going out of screen,
+move all the output buffer one line upward, clear the new bottom line
+and reset the position to the beginning of the line.
+
+
+> *Trace the execution of the following code step by step:*
+
+``` c
+int x = 1, y = 3, z = 4;
+csprintf("x %d, y %x, z %d\n", x, y, z);
+```
+
+Disassembly:
+
+``` assembly
+void test_function(void) {
+/* The C calling convention mandates that a subprogram first save the
+value of EBP on the stack and then set EBP to be equal to ESP. This allows
+ESP to change as data is pushed or popped off the stack without modifying
+EBP. At the end of the subprogram, the original value of EBP must be
+restored (this is why it is saved at the start of the subprogram.) */
+
+/* save tha value of %ebp */
+f0100778:       55                      push   %ebp
+/* %ebp now points to the top of the stack */
+f0100779:       89 e5                   mov    %esp,%ebp
+/* allocate space on the stack for local variables (8 bytes???) */
+f010077b:       83 ec 08                sub    $0x8,%esp
+        int x = 1, y = 3, z = 4;
+        cprintf("x %d, y %x, z %d\n", x, y, z);
+/* push value of z=4 to stack */
+f010077e:       6a 04                   push   $0x4
+/* push value of y=3 to stack */
+f0100780:       6a 03                   push   $0x3
+/* push value of x=1 to stack */
+f0100782:       6a 01                   push   $0x1
+/* push address of the format string to stack */
+f0100784:       68 6e 1b 10 f0          push   $0xf0101b6e
+/* call cprintf */
+f0100789:       e8 8a 01 00 00          call   f0100918 <cprintf>
+}
+/* clear the stack by directly manipulating stack pointer
+   more here: https://en.wikibooks.org/wiki/X86_Disassembly/Functions_and_Stack_Frames
+
+   clear the stack. hex(0x10) = dec(16), integer size is 4 bytes, so it
+   clears 4 variables: x, y, z and pointer to format string.
+*/
+f010078e:       83 c4 10                add    $0x10,%esp
+f0100791:       c9                      leave
+f0100792:       c3                      ret
+/* After the subprogram is over, the parameters that were pushed on the
+stack must be removed. The C calling convention specifies that the caller
+code must do this. */
+```
+
+z, y, x are pushed to stack followed by address where the format
+string `"x %d, y %x, z %d\n"` is stored, finally calling into address
+f0100918, where `cprintf` is located.
+
+
+> *In the call to `cprintf`, to what does `fmt` point to? To what does*
+> *`ap` point?*
+
+``` assembly
+void test_function(void) {
+f0100778:        55                     push   %ebp
+f0100779:        89 e5                  mov    %esp,%ebp
+f010077b:        83 ec 08               sub    $0x8,%esp
+        int x = 1, y = 3, z = 4;
+        cprintf("x %d, y %x, z %d\n", x, y, z);
+f010077e:        6a 04                  push   $0x4
+f0100780:        6a 03                  push   $0x3
+f0100782:        6a 01                  push   $0x1
+f0100784:        68 6e 1b 10 f0         push   $0xf0101b6e
+f0100789:        e8 8a 01 00 00         call   f0100918 <cprintf>
+}
+f010078e:        83 c4 10               add    $0x10,%esp
+f0100791:        c9                     leave
+f0100792:        c3                     ret
+```
+
+
+`fmt` points to 0xf0101b6e which is address where the format string
+starts.
+
+`ap` points to 0xf010ff54 which is where the function stack starts and
+hold the rest of the arguments.
