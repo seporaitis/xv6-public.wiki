@@ -1,4 +1,7 @@
 * [Home](Home)
+* C Language
+  * [Pointers](C-Pointers)
+  * [Strings](C-Strings)
 * CPU
   * [Interrupts](CPU-Interrupts)
   * [Protected mode](CPU-Protected_Mode)

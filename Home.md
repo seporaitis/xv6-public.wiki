@@ -14,3 +14,10 @@ This is a personal space for:
    high;
 2. documenting certain operating system ideas and concepts for future
    use.
+
+## Contents
+
+1. Reference documentation collected from various sources: xv6 book,
+   Intel cpu manuals, operating system teaching books (e.g. [OSTEP](http://pages.cs.wisc.edu/~remzi/OSTEP/)), programming manuals.
+
+2. Laboratory assignment solutions. Obviously, containing spoilers. (TBD)
