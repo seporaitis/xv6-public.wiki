@@ -4,3 +4,90 @@ First two exercises are to get acquainted with assembler and what BIOS
 is doing at boot time.
 
 ## Exercise #3
+
+> *At what point does the processor start executing 32-bit code?*
+> *What exactly causes the switch from 16- to 32-bit mode?*
+
+After enabling the protected mode in CR0 (line 49):
+
+``` assembly
+  movl %cr0, %eax
+  orl $CR0_PE_ON, %eax  # CR0_PE_ON = 0x1
+  movl %eax, %cr0
+```
+
+
+a long jump is executed to identity CS address, that serializes CPU
+for 32-bit mode (line 55)
+
+``` assembly
+  ljmp  $PROT_MODE_CSEG, $protcseg  # PROT_MODE_CSEG = 0x8
+```
+
+First argument of LJMP instruction is set to CS register and second -
+EIP register, therefore CS is `0x00000008` and EIP points to
+`0x00007c32`.
+
+
+> *What is the _last_ instruction of the bootloader executed?*
+
+(line 69)
+``` assembly
+  call bootmain
+```
+
+
+> *What is the _first_ instruction of the kernel it just loaded?*
+
+The C function preamble (line 69):
+
+``` assembly
+  push %ebp
+  mov %esp, %ebp
+  push %esi
+  push %ebx
+```
+
+
+> *Where is the first instruction of the kernel?*
+
+CS: `0x00000008`
+EIP: `0x00007d15`
+
+
+> *How does the boot loader decide how many sectors it must read in*
+> *order to fetch the entire kernel from disk? Where does it find this*
+> *information?*
+
+Boot loader first reads a single page (512 * 8 = 4096 = 4K Bytes) off
+of disk and interprets it as `Elf` structure, tries to verify the ELF
+header, and, if valid - reads full kernel process image:
+
+``` c
+#define ELFHDR    ((struct Elf *) 0x10000)
+
+/* ... */
+
+    struct Proghdr *ph, *eph;
+
+    // read 1st page off disk
+    readseg((uint32_t)ELFHDR, 512 * 8, 0);
+
+    // validate ELF hader
+    if (ELFHDR->e_magic != ELF_MAGIC)
+        goto bad
+
+    // point 'ph' to the first program header address.
+    ph = (struct Proghdr *) ((uint8_t *) ELFHDR + ELFHDR->e_phoff);
+    // point  'eph' to the address of the last program header address.
+    eph = ph + ELFHDR->e_phnum;
+    // increment 'ph' until last program header address is found.
+    for (; ph < eph; ph++)
+        // 'p_pa' is the physical load address of this segment.
+        readseg(ph->p_pa, ph->p_memsz, ph->p_offset);
+
+/* ... */
+```
+
+In terms of sectors, the boot loader rounds the number of bytes to
+sector boundaries and loads them.
