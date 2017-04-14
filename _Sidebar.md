@@ -1,5 +1,5 @@
 * [Home](Home)
-* [IO](IO)
-  * [File Descriptors](File_Descriptors)
-  * [Pipes](Pipes)
-  * [File System](File_System)
+* IO
+  * [File Descriptors](IO/File_Descriptors)
+  * [Pipes](IO/Pipes)
+  * [File System](IO/File_System)
