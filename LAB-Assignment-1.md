@@ -99,7 +99,7 @@ Read "The C Programming Language" to familiarize with pointers and
 addresses. Summary can be found [here](C-Pointers).
 
 
-## Exercises #5
+## Exercise #5
 
 > Trace through the first few instructions of the boot loader again
 > and identify the first instruction that would "break" or otherwise
@@ -170,3 +170,76 @@ f010001a:    0f 22 d8                 mov    %eax,%cr3
 
 As visible the `0x1badb002` from debugger output matches the first
 instructions of the kernel disassembly `02 b0 ad 1b`.
+
+
+## Exercise #7
+
+> Use QEMU and GDB to trace into the JOS kernel and stop at the `movl
+> %eax, %cr0`. Examine memory at `0x00100000` and at
+> `0xf0100000`. Now, single step over that instruction using the
+> `stepi` GDB command. Again, examine memory at `0x00100000` and at
+> `0xf0100000`. Make sure you understand what just happened.
+
+Before `movl %eax, %cr0`:
+
+```
+(gdb) x/4x 0x00100000
+0x100000:    0x1badb002    0x00000000    0xe4524ffe    0x7205c766
+
+(gdb) x/4x 0xf0100000
+0xf0100000 <_start+4026531828>: 0x00000000    0x00000000    0x00000000    0x00000000
+```
+
+Before the instruction `0x00100000` and `0xf0100000` both are physical
+addresses and the kernel is loaded at `0x00100000`, whereas there's
+nothing at `0xf0100000`.
+
+After `movl %eax, %cr0`:
+
+```
+(gdb) x/4x 0x00100000
+0x100000:    0x1badb002    0x00000000    0xe4524ffe    0x7205c766
+
+(gdb) x/4x 0xf0100000
+0xf0100000 <_start+4026531828>:	0x1badb002    0x00000000    0xe4524ffe    0x7205c766
+```
+
+Paging table is set up to map virtual addresses `[KERNBASE; KERNBASE +
+4MB)` to physical address `[0; 4MB)`. That results in `0xf0100000`
+being mapped to `0x00100000`.
+
+
+> What is the first instruction after the new mapping is established
+> that would fail to work properly if the mapping weren't in place?
+> Comment out the `movl %eax, %cr0` in `kern/entry.S`, trace into it,
+> and see if you were right.
+
+The first instruction that would not work after new mapping is the
+`mov $relocated, %eax`, because `$relocated` points to address that
+has 0's in it - no kernel mapped there.
+
+``` assembly
+        mov        $relocated, %eax
+f0100028:    b8 2f 00 10 f0            mov    $0xf010002f,%eax
+        jmp        *%eax
+f010002d:    ff e0                     jmp    *%eax
+
+f010002f <relocated>:
+relocated:
+```
+
+Commented the `movl %eax, %cr0` instruction and QEMU failed:
+
+> qemu: fatal: Trying to execute code outside RAM or ROM at 0xf010002c
+
+`0xf010002c` is the address of `relocated` in updated code:
+
+``` assembly
+        mov         $relocated, %eax
+f0100025:    b8 2c 00 10 f0            mov    $0xf010002c,%eax
+        jmp    *%eax
+f010002a:    ff e0                     jmp    *%eax
+
+f010002c <relocated>:
+relocated:
+```
