@@ -91,3 +91,34 @@ header, and, if valid - reads full kernel process image:
 
 In terms of sectors, the boot loader rounds the number of bytes to
 sector boundaries and loads them.
+
+
+## Exercise #4
+
+Read "The C Programming Language" to familiarize with pointers and
+addresses. Summary can be found [here](C-Pointers).
+
+
+## Exercises #5
+
+> **Trace through the first few instructions of the boot loader again**
+> **and identify the first instruction that would "break" or otherwise**
+> **do the wrong thing if you were to get the boot loader's link address**
+> **wrong. Then change the link address in `boot/Makefrag` to something**
+> **wrong, run `make clean`, recompile the lab with `make`, and trace into**
+> **the boot loader again to see what happens. Don't forget to change**
+> **the link address back and `make clean` again afterward!**
+
+Changed the start of `.text` segment from:
+
+``` makefile
+    $(V)$(LD) $(LDFLAGS) -N -e start -Ttext 0x7C00 -o $@.out $^
+```
+
+to `0x7c01`
+
+``` makefile
+    $(V)$(LD) $(LDFLAGS) -N -e start -Ttext 0x7C01 -o $@.out $^
+```
+
+And observed that BIOS could not start boot loader.
