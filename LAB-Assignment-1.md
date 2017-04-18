@@ -469,3 +469,66 @@ cprintf("H%x Wo%s", 57616, &i);
 
 > *What is the output? Explain how this output is arrived at in the*
 > *step-by-step manner of the previous exercise.*
+
+The output is `He110 World`.
+
+`e110` is hex representation of decimal `57616`.
+`0x00646c72` is hex representation of `\0dlr`
+
+> *The output depends on that fact that the x86 is little-endian. If*
+> *the x86 were instead big-endian what would you set `i` to in order*
+> *to yield the same output? Would you need to change `57616` to a*
+> *different value?*
+
+On a big-endian machine value of `i` would be `0x726c6400`, but the
+`57616` would not change, because it's hex representation is the same.
+
+
+> *5. In the following code, what is going to be printed after 'y='?*
+> *(note: the answer is not a specific value.) Why does this happen?*
+
+``` c
+cprintf("x=%d y=%d", 3);
+```
+
+Output is `x=3, y=-1`. At first `ap` points to 3, then for the next
+value it points to `(&ap) + sizeof(int)`, which can be undefined, but
+in this case is value `-1`.
+
+> *6. Let's say that GCC changed its calling convention so that it*
+> *pushed arguments on the stack in declaration order, so that the*
+> *last argument is pushed last. How would you have to change*
+> *`cprintf` or its interface so that it would still be possible to*
+> *pass it a variable number of arguments?*
+
+
+Currently stack looks like this:
+
+```
+bottom of the stack -> n'th parameter
+                       n-1'th parameter
+                       ...
+                       3'rd parameter (-)
+                       2'nd parameter (3)
+   top of the stack -> 1'st parameter (fmt)
+      stack pointer -> return address
+```
+
+If the GCC changed its calling convention it would look like this:
+
+```
+bottom of the stack -> n'th parameter
+                       n-1'th parameter
+                       ...
+                       2'nd parameter (fmt)
+   top of the stack -> 1'st parameter (3)
+      stack pointer -> return address
+```
+
+So to get a similar effect, the interface should be changed to always
+expect format string as the last argument, then the argument list
+would start at format string address + `sizeof(int)` (or whatever the
+size of address) and would walk upward toward the top of the stack.
+
+**NOTE:** this is very flaky answer; not sure how accurate it is, so
+might need to revisit. Tips are welcome.
