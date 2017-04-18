@@ -532,3 +532,169 @@ size of address) and would walk upward toward the top of the stack.
 
 **NOTE:** this is very flaky answer; not sure how accurate it is, so
 might need to revisit. Tips are welcome.
+
+
+## Exercise #9
+
+> *Determine where the kernel initializes its stack, and exactly where*
+> *in memory its stack is located. How does the kernel reserve space*
+> *for its stack? And at which "end" of this reserved area is the stack*
+> *pointer initialized to point to?*
+
+Virtual memory map documentation in (JOS) `inc/memlayout.h`:
+
+``` c
+/*
+ * Virtual memory map:                                Permissions
+ *                                                    kernel/user
+ *
+ *    4 Gig -------->  +------------------------------+
+ *                     |                              | RW/--
+ *                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ *                     :              .               :
+ *                     :              .               :
+ *                     :              .               :
+ *                     |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~| RW/--
+ *                     |                              | RW/--
+ *                     |   Remapped Physical Memory   | RW/--
+ *                     |                              | RW/--
+ *    KERNBASE, ---->  +------------------------------+ 0xf0000000      --+
+ *    KSTACKTOP        |     CPU0's Kernel Stack      | RW/--  KSTKSIZE   |
+ *                     | - - - - - - - - - - - - - - -|                   |
+ *                     |      Invalid Memory (*)      | --/--  KSTKGAP    |
+ *                     +------------------------------+                   |
+ *                     |     CPU1's Kernel Stack      | RW/--  KSTKSIZE   |
+ *                     | - - - - - - - - - - - - - - -|                 PTSIZE
+ *                     |      Invalid Memory (*)      | --/--  KSTKGAP    |
+ *                     +------------------------------+                   |
+ *                     :              .               :                   |
+ *                     :              .               :                   |
+ *    MMIOLIM ------>  +------------------------------+ 0xefc00000      --+
+ *                     |       Memory-mapped I/O      | RW/--  PTSIZE
+ * ULIM, MMIOBASE -->  +------------------------------+ 0xef800000
+ *                     |  Cur. Page Table (User R-)   | R-/R-  PTSIZE
+ *    UVPT      ---->  +------------------------------+ 0xef400000
+ *                     |          RO PAGES            | R-/R-  PTSIZE
+ *    UPAGES    ---->  +------------------------------+ 0xef000000
+ *                     |           RO ENVS            | R-/R-  PTSIZE
+ * UTOP,UENVS ------>  +------------------------------+ 0xeec00000
+ * UXSTACKTOP -/       |     User Exception Stack     | RW/RW  PGSIZE
+ *                     +------------------------------+ 0xeebff000
+ *                     |       Empty Memory (*)       | --/--  PGSIZE
+ *    USTACKTOP  --->  +------------------------------+ 0xeebfe000
+ *                     |      Normal User Stack       | RW/RW  PGSIZE
+ *                     +------------------------------+ 0xeebfd000
+ *                     |                              |
+ *                     |                              |
+ *                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ *                     .                              .
+ *                     .                              .
+ *                     .                              .
+ *                     |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+ *                     |     Program Data & Heap      |
+ *    UTEXT -------->  +------------------------------+ 0x00800000
+ *    PFTEMP ------->  |       Empty Memory (*)       |        PTSIZE
+ *                     |                              |
+ *    UTEMP -------->  +------------------------------+ 0x00400000      --+
+ *                     |       Empty Memory (*)       |                   |
+ *                     | - - - - - - - - - - - - - - -|                   |
+ *                     |  User STAB Data (optional)   |                 PTSIZE
+ *    USTABDATA ---->  +------------------------------+ 0x00200000        |
+ *                     |       Empty Memory (*)       |                   |
+ *    0 ------------>  +------------------------------+                 --+
+ *
+ * (*) Note: The kernel ensures that "Invalid Memory" is *never* mapped.
+ *     "Empty Memory" is normally unmapped, but user programs may map pages
+ *     there if desired.  JOS user programs map pages temporarily at UTEMP.
+ */
+
+/// ...
+
+// All physical memory mapped at this address
+#define	KERNBASE	0xF0000000
+
+/// ...
+
+// Kernel stack.
+#define KSTACKTOP	KERNBASE
+#define KSTKSIZE	(8*PGSIZE)   		// size of a kernel stack
+#define KSTKGAP		(8*PGSIZE)   		// size of a kernel stack guard
+
+/// ...
+```
+
+From above, kernel stack starts at `0xF0000000`.
+
+In (JOS) `kern/entry.S`:
+
+``` assembly
+.data
+###################################################################
+# boot stack
+###################################################################
+	.p2align	PGSHIFT		# force page alignment
+	.globl		bootstack
+bootstack:
+	.space		KSTKSIZE
+	.globl		bootstacktop
+bootstacktop:
+```
+
+GNU Assembler Manual documentation
+for
+[.p2align](https://sourceware.org/binutils/docs/as/P2align.html#P2align) directive:
+
+> Pad the location counter (in the current subsection) to a particular
+> storage boundary. The first expression (which must be absolute) is
+> the number of low-order zero bits the location counter must have
+> after advancement. For example `.p2align 3` advances the location
+> counter until it a multiple of 8. If the location counter is already
+> a multiple of 8, no change is needed.
+
+GNU Assembler Manual documentation
+for [.space](https://sourceware.org/binutils/docs/as/Space.html#Space)
+directive:
+
+> This directive emits size bytes, each of value fill. Both size and
+> fill are absolute expressions. If the comma and fill are omitted,
+> fill is assumed to be zero. This is the same as `.skip`.
+
+GNU Assembler Manual documentation for [.globl](https://sourceware.org/binutils/docs/as/Global.html#Global) directive:
+
+> `.global` makes the symbol visible to `ld`. If you define symbol in
+> your partial program, its value is made available to other partial
+> programs that are linked with it. Otherwise, symbol takes its
+> attributes from a symbol of the same name from another file linked
+> into the same program.
+
+As seen in (JOS) `inc/mmu.h`:
+
+``` c
+#define PGSIZE		4096		// bytes mapped by a page
+#define PGSHIFT		12		// log2(PGSIZE)
+```
+
+So as intended `.p2align` pads the space until the page boundary, then
+`.space` directive allocates `KTSTKSIZE` bytes (`8*4096`) for the
+stack, then it's exported as `bootstacktop` symbol.
+
+Then in (JOS) `kern/entry.S`, just before calling into C function
+`i386_init`, the kernel stack pointer is initialized:
+
+``` assembly
+relocated:
+
+	# Clear the frame pointer register (EBP)
+	# so that once we get into debugging C code,
+	# stack backtraces will be terminated properly.
+	movl	$0x0,%ebp			# nuke frame pointer
+
+	# Set the stack pointer
+	movl	$(bootstacktop),%esp
+
+	# now to C code
+	call	i386_init
+```
+
+From above, `esp` is initialized to point to `bootstacktop` and grows
+backwards towards page boundary `bootstack`.
