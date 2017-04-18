@@ -1,5 +1,3 @@
-# Lab Assignment #1
-
 First two exercises are to get acquainted with assembler and what BIOS
 is doing at boot time.
 
@@ -280,7 +278,7 @@ characters printed - `cputchar` is wrapped in `putch`, which
 increments counter every time it calls `cputchar`.
 
 
-> *Explain the following from `console.c`.*
+> *2. Explain the following from `console.c`.*
 
 ``` c
 if (crt_pos >= CRT_SIZE) {
@@ -297,7 +295,7 @@ move all the output buffer one line upward, clear the new bottom line
 and reset the position to the beginning of the line.
 
 
-> *Trace the execution of the following code step by step:*
+> *2. Trace the execution of the following code step by step:*
 
 ``` c
 int x = 1, y = 3, z = 4;
@@ -379,3 +377,95 @@ starts.
 
 `ap` points to 0xf010ff54 which is where the function stack starts and
 hold the rest of the arguments.
+
+> *List (in order of execution) each call to `cons_putc`, `va_arg`,*
+> *and `vcprintf`.*
+>
+> - *For `cons_putc`, list its argument as well.*
+> - *For `va_arg`, list what `ap` points to before and after the call.*
+> - *For `vcprintf` list the values of its two arguments.*
+
+
+```
+vcprintf(fmt=0xf0101b6e, ap=0xf010ff54)
+    >>> x/s 0xf0101b6e:    "x %d, y %x, z %d\n"
+    >>> x/3dw 0xf010ff54:  1       3       4
+
+    cons_putc(c=120)
+        >>> p/c c: 120 'x'
+
+    cons_putc(c=32)
+        >>> p/c c: 32 ' '
+
+    getint(ap=0xf010ff54, 0)
+        >>> p *0xf010ff54: 1
+        va_arg(*ap=1, int)
+            >>> p ap: 0xf010ff58
+            >>> p *0xf010ff58: 3
+
+    cons_putc(c=49)
+        >>> p/c c: 49 '1'
+
+    cons_putc(c=44)
+        >>> p/c c: 44 ','
+
+    cons_putc(c=32)
+        >>> p/c c: 32 ' '
+
+    cons_putc(c=121)
+        >>> p/c c: 121 'y'
+
+    cons_putc(c=32)
+        >>> p/c c: 32 ' '
+
+    getuint(ap=0xf010ff58, 0)
+        >>> p *0xf010ff58: 3
+        va_arg(*ap=3, unsigned int)
+            >>> p ap: 0xf010ff5c
+            >>> p *0xf010ff5c: 4
+
+    cons_putc(c=51)
+        >>> p/c c: 41 '3'
+
+    cons_putc(c=44)
+        >>> p/c c: 44 ','
+
+    cons_putc(c=32)
+        >>> p/c c: 32 ' '
+
+    cons_putc(c=122)
+        >>> p/c c: 122 'z'
+
+    cons_putc(c=32)
+        >>> p/c c: 32 ' '
+
+    getint(ap=0xf010ff5c, 0)
+        >>> p *0xf010ff5c: 4
+        va_arg(*ap=4, int)
+            >>> p ap: 0xf010ff60
+            >>> p *0xf010ff60: 4027645792
+
+    cons_putc(c=52)
+        >>> p/c c: 52 '4'
+
+    cons_putc(c=10)
+        >>> p/c c: 10 '\n'
+
+```
+
+`cons_putc` prints a processed byte. If `fmt` had `%d`, the actual number is retrieved in `getint` and that number is passed to `cons_putc` (caveat, through `printnum`).
+
+`va_arg` retrieves the current value from variable argument list and points `ap` to the next one.
+
+`vcprintf` takes in the pointer to format string and variable argument list.
+
+
+> *4. Run the following code.*
+
+``` c
+unsigned int i = 0x00646c72;
+cprintf("H%x Wo%s", 57616, &i);
+```
+
+> *What is the output? Explain how this output is arrived at in the*
+> *step-by-step manner of the previous exercise.*
