@@ -20,4 +20,5 @@ This is a personal space for:
 1. Reference documentation collected from various sources: xv6 book,
    Intel cpu manuals, operating system teaching books (e.g. [OSTEP](http://pages.cs.wisc.edu/~remzi/OSTEP/)), programming manuals.
 
-2. Laboratory assignment solutions. Obviously, containing spoilers. (TBD)
+2. Laboratory assignment solutions. Obviously, containing
+   spoilers. [#1](LAB-Assignment-1) and [#2](LAB-Assignment-2).
