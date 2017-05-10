@@ -1127,3 +1127,52 @@ Each recursive call to `test_backtrace` pushes onto stack:
 * 5 local variables.
 
 In total - eight 32-bit words.
+
+
+# Exercise #11
+
+> *The above exercise should give you the information you need to*
+> *implement a stack backtrace function, which you should call*
+> *`mon_backtrace()`. A prototype for this function is already waiting*
+> *for you in `kern/monitor.c`. You can do it entirely in C, but you*
+> *may find the `read_ebp()` function in `inc/x86.h` useful. You'll*
+> *also have to hook this new function into the kernel monitor's*
+> *command list so that it can be invoked interactively by the user.*
+
+
+> *The backtrace function should display a listing of function call*
+> *frames in the following format:*
+
+
+```
+Stack backtrace:
+  ebp f0109e58  eip f0100a62  args 00000001 f0109e80 f0109e98 f0100ed2 00000031
+  ebp f0109ed8  eip f01000d6  args 00000000 00000000 f0100058 f0109f28 00000061
+  ...
+```
+
+
+> *Implement the backtrace function as specified above.*
+
+
+``` c
+int
+mon_backtrace(int argc, char **argv, struct Trapframe *tf)
+{
+	uint32_t ebp = read_ebp();
+	uint32_t *p = (uint32_t *)ebp;
+	int i;
+
+	cprintf("Stack backtrace:\n");
+
+	while (*p) {
+		cprintf("  ebp %08x  eip %08x  args", *p, *(p + 1));
+		for (i = 0; i < 5; i++) {
+			cprintf(" %08x", *(p + 2 + i));
+		}
+		cprintf("\n");
+		p = (uint32_t *)*p;
+	}
+	return 0;
+}
+```
