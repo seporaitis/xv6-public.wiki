@@ -735,9 +735,9 @@ f0100055:	e8 d7 08 00 00       	call   f0100931 <cprintf>
 instruction) are pushed to the stack.
 
 Some debug info for "easier following" of stack, to be able to answer
-the question.
+the question:
 
-Before entering first call (just before `call <test_backtrace>`).
+* inside `i386_init`, before `test_backtrace(5)`:
 
 ```
 esp = 0xf010ffe0
@@ -762,7 +762,7 @@ ebx = 0x00010094
 
 ```
 
-After entering first call (just after function preamble).
+* inside `test_backtrace(5)`:
 
 ```
 esp = 0xf010ffc0
@@ -790,8 +790,7 @@ ebx = 0x00000005
 0xf010ffe8: 0x00000644
 ```
 
-
-Before entering second call (just before `call <test_backtrace>`).
+* inside `test_backtrace(5)`, before `test_backtrace(4)`:
 
 ```
 esp = 0xf010ffc0
@@ -815,7 +814,7 @@ esi = 0x00010094
 0xf010ffe0: 0x00000005    < x=5
 ```
 
-After entering second call (just after function preamble).
+* inside `test_backtrace(4)`:
 
 ```
 esp = 0xf010ffa0
@@ -845,8 +844,7 @@ esi = 0x00010094
 0xf010ffc8: 0x00000000
 ```
 
-
-Before entering third call (just before `call <test_backtrace>`).
+* inside `test_backtrace(4)`, before `test_backtrace(3)`:
 
 ```
 esp = 0xf010ffa0
@@ -859,10 +857,10 @@ esi = 0x00010094
 
 >>> x/x 0xf010ffa0
 
-0xf010ffa0: 0x00000003
+0xf010ffa0: 0x00000003    < esp
 ```
 
-After entering third call (just after function preamble).
+* inside `test_backtrace(3)`:
 
 ```
 esp = 0xf010ff80
@@ -893,7 +891,7 @@ esi = 0x00010094
 ```
 
 
-Before entering fourth call (just before `call <test_backtrace>`).
+* inside `test_backtrace(3)`, before `test_backtrace(2)`:
 
 ```
 esp = 0xf010ff80
@@ -922,7 +920,7 @@ esi = 0x00010094
 0xf010ffa8: 0x00000000
 ```
 
-After entering fourth call (just after function preamble).
+* inside `test_backtrace(2)`:
 
 ```
 esp = 0xf010ff60
@@ -951,7 +949,7 @@ esi = 0x00010094
 0xf010ff88: 0xf010ffb8
 ```
 
-Before entering fifth call (just before `call <test_backtrace>`).
+* inside `test_backtrace(2)`, before `test_backtrace(1)`:
 
 ```
 esp = 0xf010ff60
@@ -980,7 +978,7 @@ esi = 0x00010094
 0xf010ff88: 0xf010ffb8
 ```
 
-After entering fifth call (just after function preamble).
+* inside `test_backtrace(1)`:
 
 ```
 esp = 0xf010ff40
@@ -1009,8 +1007,7 @@ esi = 0x00010094
 0xf010ff68: 0xf010ff98
 ```
 
-
-Before entering sixth call (just before `call <test_backtrace>`).
+* inside `test_backtrace(1)`, before `test_backtrace(0)`:
 
 ```
 esp = 0xf010ff40
@@ -1039,7 +1036,7 @@ esi = 0x00010094
 0xf010ff68: 0xf010ff98
 ```
 
-After entering sixth call (just after function preamble).
+* inside `test_backtrace(0)`:
 
 ```
 esp = 0xf010ff20
@@ -1068,7 +1065,7 @@ esi = 0x00010094
 0xf010ff48: 0xf010ff78
 ```
 
-Before entering `mon_stacktrace` (just before `call <mon_backtrace>`).
+* inside `test_backtrace(0)`, before `mon_backtrace(0, 0, 0)`:
 
 ```
 esp = 0xf010ff20
@@ -1094,7 +1091,7 @@ esi = 0x00010094
 0xf010ff48: 0xf010ff78
 ```
 
-After entering `mon_stracktrace` (just after function preamble).
+* inside `mon_backtrace(0, 0, 0)`:
 
 ```
 esp = 0xf010ff18
