@@ -698,3 +698,423 @@ relocated:
 
 From above, `esp` is initialized to point to `bootstacktop` and grows
 backwards towards page boundary `bootstack`.
+
+
+## Exercise #10
+
+> *To become familiar with the C calling conventions on the x86, find*
+> *the address of the `test_backtrace` function in*
+> *`obj/kern/kernel.asm`, set a breakpoint there, and examine what*
+> *happens each time it gets called after the kernel starts. How many*
+> *32-bit words does each recursive nesting level of `test_backtrace`*
+> *push on the stack, and what are those words?*
+
+`test_backtrace` address from `obj/kern/kernel.asm`:
+
+```
+f0100040 <test_backtrace>:
+#include <kern/console.h>
+
+// Test the stack backtrace function (lab 1 only)
+void
+test_backtrace(int x)
+{
+f0100040:	55                   	push   %ebp
+f0100041:	89 e5                	mov    %esp,%ebp
+f0100043:	53                   	push   %ebx
+f0100044:	83 ec 14             	sub    $0x14,%esp
+f0100047:	8b 5d 08             	mov    0x8(%ebp),%ebx
+	cprintf("entering test_backtrace %d\n", x);
+f010004a:	89 5c 24 04          	mov    %ebx,0x4(%esp)
+f010004e:	c7 04 24 20 19 10 f0 	movl   $0xf0101920,(%esp)
+f0100055:	e8 d7 08 00 00       	call   f0100931 <cprintf>
+// ...
+```
+
+`%ebp`, `%ebx`, `x`, `$0xf0101920` and `%eip` (because of `call`
+instruction) are pushed to the stack.
+
+Some debug info for "easier following" of stack, to be able to answer
+the question.
+
+Before entering first call (just before `call <test_backtrace>`).
+
+```
+esp = 0xf010ffe0
+eip = 0xf01000e5 (0xf01000ea)
+ebp = 0xf010fff8
+ebx = 0x00010094
+
+>>> x/x 0xf010ffe0
+
+0xf010ffd0: 0x00010094
+0xf010ffd4: 0x00000000
+0xf010ffd8: 0xf010fff8
+0xf010ffdc: 0xf01000de
+0xf010ffe0: 0x00000005    < esp
+0xf010ffe4: 0x00001aac
+0xf010ffe8: 0x00000644
+0xf010ffec: 0x00000000
+0xf010fff0: 0x00000000
+0xf010fff4: 0x00000000
+0xf010fff8: 0x00000000    < ebp
+0xf010fffc: 0xf010003e
+
+```
+
+After entering first call (just after function preamble).
+
+```
+esp = 0xf010ffc0
+eip = 0xf010004a (0xf010005a)
+ebp = 0xf010ffd8
+ebx = 0x00000005
+
+>>> x/x 0xf010ffc0
+
+0xf010ffac: 0x00000000
+0xf010ffb0: 0x00000000
+0xf010ffb4: 0x00000000
+0xf010ffb8: 0xf010ffd8
+0xf010ffbc: 0xf0100949
+0xf010ffc0: 0xf0101957    < esp
+0xf010ffc4: 0xf010ffe4    < edi
+0xf010ffc8: 0x00000000    < local var 4 (edi?)
+0xf010ffcc: 0x00010094    < local var 3 (esi?)
+0xf010ffd0: 0x00010094    < local var 2 (esi?)
+0xf010ffd4: 0x00010094    < local var 1 (esi?)
+0xf010ffd8: 0xf010fff8    < ebp
+0xf010ffdc: 0xf01000ea    < return address
+0xf010ffe0: 0x00000005    < x=5
+0xf010ffe4: 0x00001aac
+0xf010ffe8: 0x00000644
+```
+
+
+Before entering second call (just before `call <test_backtrace>`).
+
+```
+esp = 0xf010ffc0
+eip = 0xf0100064 (0xf0100069)
+ebp = 0xf010ffd8
+ebx = 0x00000005
+eax = 0x00000004
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ffc0
+
+0xf010ffc0: 0x00000004    < esp
+0xf010ffc4: 0x00000005    < x=5
+0xf010ffc8: 0x00000000
+0xf010ffcc: 0x00010094
+0xf010ffd0: 0x00010094
+0xf010ffd4: 0x00010094
+0xf010ffd8: 0xf010fff8    < ebp
+0xf010ffdc: 0xf01000ea    < return address
+0xf010ffe0: 0x00000005    < x=5
+```
+
+After entering second call (just after function preamble).
+
+```
+esp = 0xf010ffa0
+eip = 0xf010004a (0xf010005a)
+ebp = 0xf010ffb8
+ebx = 0x00000004
+eax = 0x00000004
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ffa0
+
+0xf010ff90: 0xf01008eb
+0xf010ff94: 0xf010ffac
+0xf010ff98: 0xf010ffb8
+0xf010ff9c: 0xf0100949
+0xf010ffa0: 0xf0101920    < esp
+0xf010ffa4: 0xf010ffc4
+0xf010ffa8: 0x00000000
+0xf010ffac: 0x00000000
+0xf010ffb0: 0x00000000
+0xf010ffb4: 0x00000005
+0xf010ffb8: 0xf010ffd8    < ebp
+0xf010ffbc: 0xf0100069    < return address
+0xf010ffc0: 0x00000004    < x=4
+0xf010ffc4: 0x00000005
+0xf010ffc8: 0x00000000
+```
+
+
+Before entering third call (just before `call <test_backtrace>`).
+
+```
+esp = 0xf010ffa0
+eip = 0xf0100064 (0xf0100069)
+ebp = 0xf010ffb8
+ebx = 0x00000004
+eax = 0x00000003
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ffa0
+
+0xf010ffa0: 0x00000003
+```
+
+After entering third call (just after function preamble).
+
+```
+esp = 0xf010ff80
+eip = 0xf010004a
+ebp = 0xf010ff98
+ebx = 0x00000003
+eax = 0x00000003
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ff80
+
+0xf010ff70: 0xf01008eb
+0xf010ff74: 0xf010ff8c
+0xf010ff78: 0xf010ff98
+0xf010ff7c: 0xf0100949
+0xf010ff80: 0xf0101920    < esp
+0xf010ff84: 0xf010ffa4
+0xf010ff88: 0xf010ffb8
+0xf010ff8c: 0x00000000
+0xf010ff90: 0xf01008eb
+0xf010ff94: 0x00000004
+0xf010ff98: 0xf010ffb8    < ebp
+0xf010ff9c: 0xf0100069    < return address
+0xf010ffa0: 0x00000003    < x=3
+0xf010ffa4: 0x00000004
+0xf010ffa8: 0x00000000
+```
+
+
+Before entering fourth call (just before `call <test_backtrace>`).
+
+```
+esp = 0xf010ff80
+eip = 0xf0100064 (0xf0100069)
+ebp = 0xf010ff98
+ebx = 0x00000003
+eax = 0x00000002
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ff80
+
+0xf010ff74: 0xf010ff8c
+0xf010ff78: 0xf010ff98
+0xf010ff7c: 0xf010005a    < (previous return address for cprintf call)
+0xf010ff80: 0x00000002    < esp
+0xf010ff84: 0x00000003
+0xf010ff88: 0xf010ffb8
+0xf010ff8c: 0x00000000
+0xf010ff90: 0xf01008eb
+0xf010ff94: 0x00000004
+0xf010ff98: 0xf010ffb8    < ebp
+0xf010ff9c: 0xf0100069    < return address
+0xf010ffa0: 0x00000003    < x=3
+0xf010ffa4: 0x00000004
+0xf010ffa8: 0x00000000
+```
+
+After entering fourth call (just after function preamble).
+
+```
+esp = 0xf010ff60
+eip = 0xf010004a (0xf010005a)
+ebp = 0xf010ff78
+ebx = 0x00000002
+eax = 0x00000002
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ff60
+
+0xf010ff54: 0xf010ff6c
+0xf010ff58: 0xf010ff78
+0xf010ff5c: 0xf0100949
+0xf010ff60: 0xf0101920    < esp
+0xf010ff64: 0xf010ff84
+0xf010ff68: 0xf010ff98
+0xf010ff6c: 0x00000000
+0xf010ff70: 0xf01008eb
+0xf010ff74: 0x00000003
+0xf010ff78: 0xf010ff98    < ebp
+0xf010ff7c: 0xf0100069    < return address
+0xf010ff80: 0x00000002    < x=2
+0xf010ff84: 0x00000003
+0xf010ff88: 0xf010ffb8
+```
+
+Before entering fifth call (just before `call <test_backtrace>`).
+
+```
+esp = 0xf010ff60
+eip = 0xf0100064 (0xf0100069)
+ebp = 0xf010ff78
+ebx = 0x00000002
+eax = 0x00000001
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ff60
+
+0xf010ff54: 0xf010ff6c
+0xf010ff58: 0xf010ff78
+0xf010ff5c: 0xf010005a
+0xf010ff60: 0x00000001    < esp
+0xf010ff64: 0x00000002
+0xf010ff68: 0xf010ff98
+0xf010ff6c: 0x00000000
+0xf010ff70: 0xf01008eb
+0xf010ff74: 0x00000003
+0xf010ff78: 0xf010ff98    < ebp
+0xf010ff7c: 0xf0100069    < return address
+0xf010ff80: 0x00000002    < x=2
+0xf010ff84: 0x00000003
+0xf010ff88: 0xf010ffb8
+```
+
+After entering fifth call (just after function preamble).
+
+```
+esp = 0xf010ff40
+eip = 0xf010004a (0xf010005a)
+ebp = 0xf010ff58
+ebx = 0x00000001
+eax = 0x00000001
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ff40
+
+0xf010ff34: 0xf010ff4c
+0xf010ff38: 0xf010ff58
+0xf010ff3c: 0xf0100949
+0xf010ff40: 0xf0101920    < esp
+0xf010ff44: 0xf010ff64
+0xf010ff48: 0xf010ff78
+0xf010ff4c: 0x00000000
+0xf010ff50: 0xf01008eb
+0xf010ff54: 0x00000002
+0xf010ff58: 0xf010ff78    < ebp
+0xf010ff5c: 0xf0100069    < return address
+0xf010ff60: 0x00000001    < x=1
+0xf010ff64: 0x00000002
+0xf010ff68: 0xf010ff98
+```
+
+
+Before entering sixth call (just before `call <test_backtrace>`).
+
+```
+esp = 0xf010ff40
+eip = 0xf0100064 (0xf0100069)
+ebp = 0xf010ff58
+ebx = 0x00000001
+eax = 0x00000000
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ff40
+
+0xf010ff34: 0xf010ff4c
+0xf010ff38: 0xf010ff58
+0xf010ff3c: 0xf010005a
+0xf010ff40: 0x00000000    < esp
+0xf010ff44: 0x00000001
+0xf010ff48: 0xf010ff78
+0xf010ff4c: 0x00000000
+0xf010ff50: 0xf01008eb
+0xf010ff54: 0x00000002
+0xf010ff58: 0xf010ff78    < ebp
+0xf010ff5c: 0xf0100069    < return address
+0xf010ff60: 0x00000001    < x=1
+0xf010ff64: 0x00000002
+0xf010ff68: 0xf010ff98
+```
+
+After entering sixth call (just after function preamble).
+
+```
+esp = 0xf010ff20
+eip = 0xf010004a (0xf010005a)
+ebp = 0xf010ff38
+ebx = 0x00000000
+eax = 0x00000000
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ff20
+
+0xf010ff14: 0xf010ff2c
+0xf010ff18: 0xf010ff38
+0xf010ff1c: 0xf0100949
+0xf010ff20: 0xf0101920    < esp
+0xf010ff24: 0xf010ff44
+0xf010ff28: 0xf010ff58
+0xf010ff2c: 0x00000000
+0xf010ff30: 0xf01008eb
+0xf010ff34: 0x00000001
+0xf010ff38: 0xf010ff58    < ebp
+0xf010ff3c: 0xf0100069    < return address
+0xf010ff40: 0x00000000    < x=0
+0xf010ff44: 0x00000001
+0xf010ff48: 0xf010ff78
+```
+
+Before entering `mon_stacktrace` (just before `call <mon_backtrace>`).
+
+```
+esp = 0xf010ff20
+eip = 0xf0100082 (0xf0100087)
+ebp = 0xf010ff38
+ebx = 0x00000000
+eax = 0x00000000
+edi = 0x00000000
+esi = 0x00010094
+
+>>> x/x 0xf010ff20
+
+0xf010ff20: 0x00000000    < esp
+0xf010ff24: 0x00000000
+0xf010ff28: 0x00000000
+0xf010ff2c: 0x00000000
+0xf010ff30: 0xf01008eb
+0xf010ff34: 0x00000001
+0xf010ff38: 0xf010ff58    < ebp
+0xf010ff3c: 0xf0100069    < return address
+0xf010ff40: 0x00000000    < x=0
+0xf010ff44: 0x00000001
+0xf010ff48: 0xf010ff78
+```
+
+After entering `mon_stracktrace` (just after function preamble).
+
+```
+esp = 0xf010ff18
+eip = 0xf01007a2
+ebp = 0xf010ff18
+ebx = 0x00000000
+eax = 0x00000000
+
+>>> x/x 0xf010ff18
+
+0xf010ff0c: 0x00000000
+0xf010ff10: 0xf01008eb
+0xf010ff14: 0xf010ff2c
+0xf010ff18: 0xf010ff38    < esp, ebp
+0xf010ff1c: 0xf0100087    < return address
+0xf010ff20: 0x00000000    < argc=0
+0xf010ff24: 0x00000000    < **argv=0
+0xf010ff28: 0x00000000    < *tf=0
+0xf010ff2c: 0x00000000
+0xf010ff30: 0xf01008eb
+0xf010ff34: 0x00000001
+0xf010ff38: 0xf010ff58
+```
