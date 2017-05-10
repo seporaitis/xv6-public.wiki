@@ -1176,3 +1176,32 @@ mon_backtrace(int argc, char **argv, struct Trapframe *tf)
 	return 0;
 }
 ```
+
+Sample output:
+
+```
+6828 decimal is 15254 octal!
+entering test_backtrace 5
+entering test_backtrace 4
+entering test_backtrace 3
+entering test_backtrace 2
+entering test_backtrace 1
+entering test_backtrace 0
+Stack backtrace:
+  ebp f010ff38  eip f0100087  args 00000000 00000000 00000000 00000000 f010094c
+  ebp f010ff58  eip f0100069  args 00000000 00000001 f010ff78 00000000 f010094c
+  ebp f010ff78  eip f0100069  args 00000001 00000002 f010ff98 00000000 f010094c
+  ebp f010ff98  eip f0100069  args 00000002 00000003 f010ffb8 00000000 f010094c
+  ebp f010ffb8  eip f0100069  args 00000003 00000004 00000000 00000000 00000000
+  ebp f010ffd8  eip f0100069  args 00000004 00000005 00000000 00010094 00010094
+  ebp f010fff8  eip f01000ea  args 00000005 00001aac 00000644 00000000 00000000
+leaving test_backtrace 0
+leaving test_backtrace 1
+leaving test_backtrace 2
+leaving test_backtrace 3
+leaving test_backtrace 4
+leaving test_backtrace 5
+Welcome to the JOS kernel monitor!
+Type 'help' for a list of commands.
+K>
+```
