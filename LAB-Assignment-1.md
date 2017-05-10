@@ -705,9 +705,7 @@ backwards towards page boundary `bootstack`.
 > *To become familiar with the C calling conventions on the x86, find*
 > *the address of the `test_backtrace` function in*
 > *`obj/kern/kernel.asm`, set a breakpoint there, and examine what*
-> *happens each time it gets called after the kernel starts. How many*
-> *32-bit words does each recursive nesting level of `test_backtrace`*
-> *push on the stack, and what are those words?*
+> *happens each time it gets called after the kernel starts.*
 
 `test_backtrace` address from `obj/kern/kernel.asm`:
 
@@ -730,9 +728,6 @@ f010004e:	c7 04 24 20 19 10 f0 	movl   $0xf0101920,(%esp)
 f0100055:	e8 d7 08 00 00       	call   f0100931 <cprintf>
 // ...
 ```
-
-`%ebp`, `%ebx`, `x`, `$0xf0101920` and `%eip` (because of `call`
-instruction) are pushed to the stack.
 
 Some debug info for "easier following" of stack, to be able to answer
 the question:
@@ -1115,3 +1110,20 @@ eax = 0x00000000
 0xf010ff34: 0x00000001
 0xf010ff38: 0xf010ff58
 ```
+
+> *How many 32-bit words does each recursive nesting level of*
+> *`test_backtrace` push on the stack, and what are those words?*
+
+Following above debug output from `gdb` and this calling convention
+diagram:
+
+[[http://i.imgur.com/Y7IiIMy.png|alt=stack-convention]]
+
+Each recursive call to `test_backtrace` pushes onto stack:
+
+* function parameter `x` value;
+* return address;
+* stored `ebp` value;
+* 5 local variables.
+
+In total - eight 32-bit words.
