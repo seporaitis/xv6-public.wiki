@@ -1205,3 +1205,152 @@ Welcome to the JOS kernel monitor!
 Type 'help' for a list of commands.
 K>
 ```
+
+
+# Exercise #12
+
+> *Modify your stack backtrace function to display, for each `eip`,*
+> *the function name, source file name, and line number corresponding*
+> *to that `eip`.*
+
+> *In `debuginfo_eip`, where do `__STAB_*` come from?*
+
+`kern/kernel.ld` defines two sections for debugging information:
+`.stab` and `.stabstr`. As per
+further
+[linker script documentation](https://www.sourceware.org/binutils/docs-2.10/ld_3.html#SEC17):
+
+> In some cases, it is desirable for a linker script to define a
+> symbol only if it is referenced and is not defined by any object
+> included in the link.
+
+`gcc` is instructed to produce debugging information by `-gstabs`
+option.
+
+`gdb`
+[documentation on stabs](http://www.sourceware.org/gdb/onlinedocs/stabs.html).
+
+So in this case, linker script puts `__STAB_BEGIN` and `__STAB_END`
+symbols before and after `.stabs` section, so that it is possible to
+reference the whole `.stabs` section in the code by its boundaries.
+
+`gdb`
+stabs
+[documentation on line numbers](https://www.sourceware.org/gdb/onlinedocs/stabs.html#Line-Numbers) says:
+
+> An `N_SLINE` symbol represents the start of a source line. The
+> `desc` field contains the line number and the `value` contains the
+> code address for the start of that source line.
+
+Therefore the missing piece of code in `debuginfo_eip` function looks
+like this:
+
+``` c
+// Search within [lline, rline] for the line number stab.
+// If found, set info->eip_line to the right line number.
+// If not found, return -1.
+//
+// Hint:
+//	There's a particular stabs type used for line numbers.
+//	Look at the STABS documentation and <inc/stab.h> to find
+//	which one.
+stab_binsearch(stabs, &lline, &rline, N_SLINE, addr);
+if (lline == 0)
+    return -1;
+
+info->eip_line = stabs[rline].n_desc;
+```
+
+Updated `monitor.c` file:
+
+``` c
+static struct Command commands[] = {
+    { "help", "Display this list of commands", mon_help },
+    { "kerninfo", "Display information about the kernel", mon_kerninfo },
+    { "backtrace", "Display function backtrace", mon_backtrace },
+};
+
+// ...
+
+int
+mon_backtrace(int argc, char **argv, struct Trapframe *tf)
+{
+    uint32_t ebp = read_ebp();
+    uint32_t *p = (uint32_t *)ebp;
+    int i, len, fn_offset;
+    struct Eipdebuginfo info;
+    char fn_name[128] = {0};
+
+    cprintf("Stack backtrace:\n");
+
+    while (p) {
+        cprintf("  ebp %08x  eip %08x  args", p, *(p + 1));
+        for (i = 0; i < 5; i++) {
+            cprintf(" %08x", *(p + 2 + i));
+        }
+        cprintf("\n");
+
+        debuginfo_eip(*(p + 1), &info);
+
+        cprintf("        %s:%d: ", info.eip_file, info.eip_line);
+        cprintf("%.*s", info.eip_fn_namelen, info.eip_fn_name);
+        cprintf("+%d\n", *(p + 1) - info.eip_fn_addr);
+
+        p = (uint32_t *)*p;
+    }
+    return 0;
+}
+```
+
+Sample output of `backtrace` kernel command:
+
+```
+K> backtrace
+Stack backtrace:
+  ebp f010ffd8  eip f0100992  args 00000001 f010ff80 00000000 f010ffc8 f0112540
+        kern/monitor.c:145: monitor+258
+  ebp f010fff8  eip f01000f6  args 00000000 00001aac 00000644 00000000 00000000
+        kern/init.c:43: i386_init+89
+  ebp 00000000  eip f010003e  args 00111021 00000000 00000000 00000000 00000000
+        kern/entry.S:83: <unknown>+0
+```
+
+Output of `make grade`:
+
+``` shell
+$ make grade
+make clean
+make[1]: Entering directory `/home/vagrant/jos'
+rm -rf obj .gdbinit jos.in qemu.log
+make[1]: Leaving directory `/home/vagrant/jos'
+./grade-lab1
+make[1]: Entering directory `/home/vagrant/jos'
+make[1]: Leaving directory `/home/vagrant/jos'
+make[1]: Entering directory `/home/vagrant/jos'
++ as kern/entry.S
++ cc kern/entrypgdir.c
++ cc kern/init.c
++ cc kern/console.c
++ cc kern/monitor.c
++ cc kern/printf.c
++ cc kern/kdebug.c
++ cc lib/printfmt.c
++ cc lib/readline.c
++ cc lib/string.c
++ ld obj/kern/kernel
++ as boot/boot.S
++ cc -Os boot/main.c
++ ld boot/boot
+boot block is 380 bytes (max 510)
++ mk obj/kern/kernel.img
+make[1]: Leaving directory `/home/vagrant/jos'
+running JOS: (1.9s)
+  printf: OK
+  backtrace count: OK
+  backtrace arguments: OK
+  backtrace symbols: OK
+  backtrace lines: OK
+Score: 50/50
+```
+
+This completes the lab.
