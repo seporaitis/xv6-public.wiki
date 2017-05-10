@@ -1307,11 +1307,11 @@ Sample output of `backtrace` kernel command:
 ```
 K> backtrace
 Stack backtrace:
-  ebp f010ffd8  eip f0100992  args 00000001 f010ff80 00000000 f010ffc8 f0112540
-        kern/monitor.c:145: monitor+258
-  ebp f010fff8  eip f01000f6  args 00000000 00001aac 00000644 00000000 00000000
+  ebp f010ff68  eip f0100991  args 00000001 f010ff80 00000000 f010ffc8 f0112540
+        kern/monitor.c:145: monitor+259
+  ebp f010ffd8  eip f01000f6  args 00000000 00001aac 00000644 00000000 00000000
         kern/init.c:43: i386_init+89
-  ebp 00000000  eip f010003e  args 00111021 00000000 00000000 00000000 00000000
+  ebp f010fff8  eip f010003e  args 00111021 00000000 00000000 00000000 00000000
         kern/entry.S:83: <unknown>+0
 ```
 
