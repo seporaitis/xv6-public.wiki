@@ -1,4 +1,6 @@
 * [Home](Home)
+* Algorithms
+  * [Binary Search](ALGO-Binary-Search)
 * C Language
   * [Pointers](C-Pointers)
   * [Strings](C-Strings)
@@ -15,6 +17,7 @@
   * [File Descriptors](IO-File_Descriptors)
   * [File System](IO-File_System)
   * [Pipes](IO-Pipes)
+* Memory
 * Labs
   * [Assignment #1](LAB-Assignment-1)
   * [Assignment #2](LAB-Assignment-2)

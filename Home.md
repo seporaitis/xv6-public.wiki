@@ -14,6 +14,7 @@ This is a personal space for:
    high;
 2. documenting certain operating system ideas and concepts for future
    use.
+3. noting computer science algorithm and data structure use cases.
 
 ## Contents
 
@@ -22,3 +23,6 @@ This is a personal space for:
 
 2. Laboratory assignment solutions. Obviously, containing
    spoilers. [#1](LAB-Assignment-1) and [#2](LAB-Assignment-2).
+
+3. Algorithms used in operating system
+   (e.g. [Binary Search](ALGO-Binary-Search)).
