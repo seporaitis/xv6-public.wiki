@@ -1,6 +1,7 @@
 * [Home](Home)
 * Algorithms
   * [Binary Search](ALGO-Binary-Search)
+  * [Linked List](ALGO-Linked-List)
 * C Language
   * [Pointers](C-Pointers)
   * [Strings](C-Strings)
