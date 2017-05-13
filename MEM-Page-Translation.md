@@ -68,6 +68,8 @@ space of the 80386 (`2^20 x 2^12 = 2^32`).
 
 ## Where the current page directory address is stored?
 
+_Ref (Chapter 5.2.3, Intel 80386 Programmer's Reference Manual)_
+
 The physical address of the current page directory is stored in the
 CPU register [CR3](CPU-Registers-CR3), also called the Page Directory
 Base Register (PDBR).
