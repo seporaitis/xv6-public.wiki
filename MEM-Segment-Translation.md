@@ -12,7 +12,7 @@ is not used by the processor.
 
 ## Where segment descriptors are stored?
 
-__Ref (Chapter 5.1, Intel 80386 Programmer's Reference Manual)_
+_Ref (Chapter 5.1, Intel 80386 Programmer's Reference Manual)_
 
 Segment descriptors are stored in either of two kinds of descriptor
 table:
@@ -23,7 +23,7 @@ table:
 
 ## How does processor locate GDT and LDT?
 
-__Ref (Chapter 5.1, Intel 80386 Programmer's Reference Manual)_
+_Ref (Chapter 5.1, Intel 80386 Programmer's Reference Manual)_
 
 The processor locates the GDT and the current LDT in memory by means
 of GDTR and LDTR registers. These registers store the base addresses
@@ -33,7 +33,7 @@ of the tables in the linear address space and store the segment limits.
 
 ## What does selector do?
 
-__Ref (Chapter 5.1, Intel 80386 Programmer's Reference Manual)_
+_Ref (Chapter 5.1, Intel 80386 Programmer's Reference Manual)_
 
 The selector portion of _logical address_ by specifying a descriptor
 table and indexing a descriptor within that table.
