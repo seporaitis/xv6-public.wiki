@@ -206,3 +206,33 @@ on
 [page translation](MEM-Page-Translation),
 [segment translation](MEM-Segment-Translation)
 and [protection](MEM-Protection).
+
+
+## Exercise #3
+
+> *Assuming that the following JOS kernel code is correct, what type*
+> *should variable `x` have, `uintptr_t` or `physaddr_t`?*
+
+> ```
+> mystery_t x;
+> char* value = return_a_pointer();
+> *value = 10;
+> x = (mystery_t) value;
+> ```
+
+It should be `uintptr_t`, because as the lab description suggests:
+
+> The JOS kernel sometimes needs to read or modify memory for which it
+> knows only the physical address. For example, adding a mapping to a
+> page table may require allocating physical memory to store a page
+> directory and then initializing that memory. **However, the kernel,
+> like any other software, cannot bypass virtual memory translation
+> and thus cannot directly load and store to physical addresses.** One
+> reason JOS remaps all of physical memory starting from physical
+> address 0 at virtual address `0xf0000000` is to help the kernel read
+> and write memory for which it knows just the physical address. In
+> order to translate a physical address into a virtual address that
+> the kernel can actually read and write, the kernel must add
+> `0xf0000000` to the physical address to find its corresponding
+> virtual address in the remapped region. You should use `KADDR(pa)`
+> to do that addition.
