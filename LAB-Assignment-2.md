@@ -188,3 +188,21 @@ page_free(struct PageInfo *pp)
 At this point `check_page_alloc() succeeded!` should be present in
 `make qemu-nox` output. Below it, there will be a panic from
 `check_page()`, which is not part of this exercise.
+
+
+## Exercise #2
+
+> *Look at chapters 5 and 6 of the Intel 80386 Reference Manual, if you*
+> *haven't done so already. Read the sections about page translation*
+> *and page-based protection closely (5.2 and 6.4). We recommend that*
+> *you also skim the sections about segmentation; while JOS uses paging*
+> *for virtual memory and protection, segment translation and*
+> *segment-based protection cannot be disabled on the x86, so you will*
+> *need a basic understanding of it.*
+
+Notes
+on
+[address translation](MEM-Address-Translation),
+[page translation](MEM-Page-Translation),
+[segment translation](MEM-Segment-Translation)
+and [protection](MEM-Protection).

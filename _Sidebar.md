@@ -24,4 +24,5 @@
 * Memory
   * [Address Translation](MEM-Address-Translation)
   * [Page Translation](MEM-Page-Translation)
+  * [Protection](MEM-Protection)
   * [Segment Translation](MEM-Segment-Translation)
