@@ -38,9 +38,9 @@ _Ref (Chapter 5.2.2, Intel 80386 Programmer's Reference Manual)_
 +--------------+---------------+---------------+
 ```
 
-- *DIR* - an index into a page directory;
-- *PAGE* - an index into the page table determined by the page directory;
-- *OFFSET* - an offset from the start of the page determined by the page table.
+- **DIR** - an index into a page directory;
+- **PAGE** - an index into the page table determined by the page directory;
+- **OFFSET** - an offset from the start of the page determined by the page table.
 
 
 ## What is a Page Table?
