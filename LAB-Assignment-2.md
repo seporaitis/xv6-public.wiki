@@ -236,3 +236,19 @@ It should be `uintptr_t`, because as the lab description suggests:
 > `0xf0000000` to the physical address to find its corresponding
 > virtual address in the remapped region. You should use `KADDR(pa)`
 > to do that addition.
+
+
+## Exercise #4
+
+> *In the file `kern/pmap.c`, you must implement code for the following*
+> *functions.*
+>
+> * `pgdir_walk()`
+> * `boot_map_region()`
+> * `page_lookup()`
+> * `page_remove()`
+> * `page_insert()`
+>
+> *`check_page()`, called from `mem_init()`, tests your page table*
+> *management routines. You should make sure it reports success before*
+> *proceeding.*
