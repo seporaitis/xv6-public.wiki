@@ -252,3 +252,159 @@ It should be `uintptr_t`, because as the lab description suggests:
 > *`check_page()`, called from `mem_init()`, tests your page table*
 > *management routines. You should make sure it reports success before*
 > *proceeding.*
+
+
+### `pgdir_walk()`
+
+Pretty straightforward routine:
+
+1. determines page directory index (`pdx`) from the linear address (`va`);
+2. if it does not exist, either returns `NULL` or allocates a page for page table;
+3. if it exists - loads it;
+4. returns the pointer to corresponding page table entry (`pte[ptx]`).
+
+``` c
+pte_t *
+pgdir_walk(pde_t *pgdir, const void *va, int create)
+{
+	uint32_t pdx = PDX(va);
+	uint32_t ptx = PTX(va);
+	struct PageInfo *pp;
+	pte_t *pte;
+
+	if (pgdir[pdx] == 0) {
+		if (create) {
+			pp = page_alloc(ALLOC_ZERO);
+			if (!pp) {
+				return NULL;
+			}
+			pp->pp_ref++;
+			pgdir[pdx] = page2pa(pp) | PTE_U | PTE_P;
+
+			pte = (pte_t *)page2kva(pp);
+		} else {
+			return NULL;
+		}
+	} else {
+		pte = (pte_t *)KADDR(PTE_ADDR(pgdir[pdx]));
+	}
+
+	return &pte[ptx];
+}
+
+```
+
+**NOTE:** Not sure about `PTE_U`, but leaving it here for time being.
+
+
+### `boot_map_region()`
+
+Just walk through `[va; va + size)` in `PGSIZE` increments filling in
+page table entries.
+
+``` c
+static void
+boot_map_region(pde_t *pgdir, uintptr_t va, size_t size, physaddr_t pa, int perm)
+{
+	pte_t *pte;
+	int offset;
+
+	for (offset = 0; offset < size; offset += PGSIZE) {
+		pte = pgdir_walk(pgdir, (void *) (va + offset), 1);
+		*pte = (pa + offset) | perm | PTE_P;
+	}
+}
+```
+
+
+### `page_lookup()`
+
+Retrieve page table entry (`pte`) and get the page from the last 20
+bits.
+
+``` c
+struct PageInfo *
+page_lookup(pde_t *pgdir, void *va, pte_t **pte_store)
+{
+	pte_t *pte = pgdir_walk(pgdir, va, 0);
+	if (!pte)
+		return NULL;
+
+	if (pte_store)
+		*pte_store = pte;
+
+	return pa2page(*pte);
+}
+```
+
+
+### `page_remove()`
+
+Lookup the page (`pp`) and it's associated page table entry
+(`pte`). If entry is valid - clear the entry, decrement reference
+counter (freeing page, if it's not used anymore) and invalidate TBL
+entry.
+
+``` c
+void
+page_remove(pde_t *pgdir, void *va)
+{
+	pte_t *pte_store[1], *pte;
+	struct PageInfo *pp = page_lookup(pgdir, va, pte_store);
+	if (!pp)
+		return;
+
+	pte = pte_store[0];
+	if (pte) {
+        *pte = 0;
+	    page_decref(pp);
+		tlb_invalidate(pgdir, va);
+	}
+}
+```
+
+
+### `page_insert()`
+
+First checks if page table entry exists, and removes the page if it's
+not the same page as the one we're currently inserting.
+
+The tricky bit (for me, at least, was) to increment the reference
+counter only when the page table entry is updated with a different
+page.
+
+If it did that for the same page (the mentioned corner case) - it
+would double count and one of asserts in `check_page` would fail.
+
+``` c
+int
+page_insert(pde_t *pgdir, struct PageInfo *pp, void *va, int perm)
+{
+	pte_t *pte, *pte_store[1];
+
+	pte = pgdir_walk(pgdir, va, 0);
+	if (pte) {
+		if (*pte) {
+			if (PTE_ADDR(*pte) != PTE_ADDR(page2pa(pp))) {
+				page_remove(pgdir, va);
+			}
+		}
+	} else {
+		pte = pgdir_walk(pgdir, va, 1);
+		if (!pte)
+			return -E_NO_MEM;
+
+	}
+
+	if (PTE_ADDR(*pte) != PTE_ADDR(page2pa(pp)))
+		pp->pp_ref++;
+
+	*pte = page2pa(pp) | perm | PTE_P;
+
+	tlb_invalidate(pgdir, va);
+
+	return 0;
+}
+```
+
+At this point `make qemu-nox` should show `check_page() succeeded!`.
