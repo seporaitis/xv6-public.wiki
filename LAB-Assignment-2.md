@@ -279,7 +279,7 @@ pgdir_walk(pde_t *pgdir, const void *va, int create)
 				return NULL;
 			}
 			pp->pp_ref++;
-			pgdir[pdx] = page2pa(pp) | PTE_U | PTE_P;
+			pgdir[pdx] = page2pa(pp) | PTE_W | PTE_U | PTE_P;
 
 			pte = (pte_t *)page2kva(pp);
 		} else {
@@ -293,9 +293,6 @@ pgdir_walk(pde_t *pgdir, const void *va, int create)
 }
 
 ```
-
-**NOTE:** Not sure about `PTE_U`, but leaving it here for time being.
-
 
 ### `boot_map_region()`
 
@@ -417,3 +414,94 @@ At this point `make qemu-nox` should show `check_page() succeeded!`.
 >
 > *Your code should now pass the `check_kern_pgdir()` and*
 > *`check_page_installed_pgdir()` checks.*
+
+
+### `mem_init()`
+
+If stuck, this can be reverse engineered from looking at assertions in
+`check_kern_pgdir()`.
+
+Also, it is possible to use `mon_backtrace(0, NULL, NULL)` in the code
+where `panic` is called (e.g. `pa2page`) if there's a need to check
+where the panic is coming from.
+
+``` c
+void
+mem_init(void)
+{
+	uint32_t cr0;
+	size_t n, i;
+
+    // ...
+
+	//////////////////////////////////////////////////////////////////////
+	// Map 'pages' read-only by the user at linear address UPAGES
+	// Permissions:
+	//    - the new image at UPAGES -- kernel R, user R
+	//      (ie. perm = PTE_U | PTE_P)
+	//    - pages itself -- kernel RW, user NONE
+	// Your code goes here:
+	n = ROUNDUP(npages * sizeof(struct PageInfo), PGSIZE);
+	for (i = 0; i < n; i += PGSIZE) {
+		boot_map_region(
+			kern_pgdir,
+			UPAGES + i,
+			PGSIZE,
+			PADDR(pages) + i,
+			PTE_U | PTE_P);
+	}
+	for (i = 0; i < npages * PGSIZE; i += PGSIZE) {
+		boot_map_region(
+			kern_pgdir,
+			KERNBASE + i,
+			PGSIZE,
+			i,
+			PTE_P);
+	}
+
+	//////////////////////////////////////////////////////////////////////
+	// Use the physical memory that 'bootstack' refers to as the kernel
+	// stack.  The kernel stack grows down from virtual address KSTACKTOP.
+	// We consider the entire range from [KSTACKTOP-PTSIZE, KSTACKTOP)
+	// to be the kernel stack, but break this into two pieces:
+	//     * [KSTACKTOP-KSTKSIZE, KSTACKTOP) -- backed by physical memory
+	//     * [KSTACKTOP-PTSIZE, KSTACKTOP-KSTKSIZE) -- not backed; so if
+	//       the kernel overflows its stack, it will fault rather than
+	//       overwrite memory.  Known as a "guard page".
+	//     Permissions: kernel RW, user NONE
+	// Your code goes here:
+	for (i = 0; i < KSTKSIZE; i += PGSIZE) {
+		boot_map_region(
+			kern_pgdir,
+			(uintptr_t)(KSTACKTOP - KSTKSIZE + i),
+			PGSIZE,
+			PADDR(bootstack) + i,
+			PTE_W | PTE_P);
+	}
+
+	//////////////////////////////////////////////////////////////////////
+	// Map all of physical memory at KERNBASE.
+	// Ie.  the VA range [KERNBASE, 2^32) should map to
+	//      the PA range [0, 2^32 - KERNBASE)
+	// We might not have 2^32 - KERNBASE bytes of physical memory, but
+	// we just set up the mapping anyway.
+	// Permissions: kernel RW, user NONE
+	// Your code goes here:
+	uint64_t limit = 1;
+	limit <<= 32;
+	limit -= KERNBASE;
+	for (i = 0; i < limit; i += PGSIZE) {
+		boot_map_region(
+			kern_pgdir,
+			(uintptr_t)(KERNBASE + i),
+			PGSIZE,
+			i,
+			PTE_W | PTE_P);
+	}
+
+    // ...
+}
+```
+
+At this point `make qemu-nox` should show all checks succeeding and
+`make grade` should report `Score: 70/70`.
