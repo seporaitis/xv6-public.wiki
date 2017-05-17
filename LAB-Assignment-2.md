@@ -429,8 +429,8 @@ where the panic is coming from.
 void
 mem_init(void)
 {
-	uint32_t cr0;
-	size_t n, i;
+    uint32_t cr0;
+    size_t n, i;
 
     // ...
 
