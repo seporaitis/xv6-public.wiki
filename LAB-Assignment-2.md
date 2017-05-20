@@ -507,15 +507,96 @@ At this point `make qemu-nox` should show all checks succeeding and
 `make grade` should report `Score: 70/70`.
 
 
-> 2. What entries (rows) in the page directory have been filled in at
-> this point? What addresses do they map and where do they point? In
-> other words, fill out this table as much as possible:
+> *2. What entries (rows) in the page directory have been filled in*
+> *at this point? What addresses do they map and where do they point?*
+> *In other words, fill out this table as much as possible:*
+
+Based on `inc/memlayout.h` and inspecting `kern_pgdir` in `gdb`:
 
 | Entry | Base Virtual Address | Points to (logically)                     |
 |-------|----------------------|-------------------------------------------|
-| 1023  | ?                    | Page table for top 4MB of physical memory |
-| 1022  | ?                    | ?                                         |
+| 1023  | 0xffc00000           | Kernel space                              |
 | .     | .                    | .                                         |
-| 2     | 0x00800000           | ?                                         |
-| 1     | 0x00400000           | ?                                         |
-| 0     | 0x00000000           | ?                                         |
+| 960   | 0xF0000000           | Pages Array                               |
+| 959   | 0xEFC00000           | Kernel Stack                              |
+| 958   | 0xEF800000           | ? (**NOTE:** don't know!)                 |
+| 957   | 0xEF400000           | Current Page Table                        |
+| 956   | 0xEF000000           | Pages Array                               |
+| 955   | 0xEEC00000           | Empty                                     |
+| .     | .                    | .                                         |
+| 2     | 0x00800000           | Empty                                     |
+| 1     | 0x00400000           | Empty                                     |
+| 0     | 0x00000000           | Empty                                     |
+
+
+> *3. We have placed the kernel and user environment in the same*
+> *address space. Why will user programs not be able to read or write*
+> *the kernel's memory? What specific mechanisms protect the kernel*
+> *memory?*
+
+Because of CPU [memory protection](MEM-Protection) and the fact that
+kernel addresses have not their user bit (`PTE_U`) set in page table.
+
+
+> *4. What is the maximum amount of physical memory that this*
+> *operating system can support? Why?*
+
+`2^32` or 4GBytes because the way
+80386 [page tables](MEM-Page-Translation) work:
+
+> A page table of the second level addresses up to 1K pages. All the
+> tables addressed by one page directory, therefore, can address 1M
+> pages (2^20). Because each page contains 4K bytes (2^12 bytes), the
+> tables of one page directory can span the entire physical address
+> space of the 80386 (2^20 x 2^12 = 2^32).
+
+In reality is a little bit less because of overheads: page table,
+kernel stack, pages array, kernel space, etc.
+
+
+> *5. How much space overhead is there for managing memory, if we*
+> *actually had the maximum amount of physical memory? How is this*
+> *overhead broken down?*
+
+Page directory size is 1 page, that pointers to 1024 page tables. Page
+directory size is 4K bytes, each page table also takes a page. So in
+total it is `4KBytes * 1024 + 4KBytes` - a little above 4MBytes.
+
+
+> *6. Revisit the page table setup in `kern/entry.S` and*
+> *`kern/entrypgdir.c`. Immediately after we turn on paging, `EIP` is*
+> *still a low number (a little over 1MB). At what point do we*
+> *transition to running at an `EIP` above `KERNBASE`? What makes it*
+> *possible for us to continue executing at a low `EIP` between when*
+> *we enable paging and when we begin running at an `EIP` above*
+> *`KERNBASE`?  Why is this transition necessary?*
+
+We transition in `kern/entry.S`:
+
+``` assembly
+    # Now paging is enabled, but we're still running at a low EIP
+    # (why is this okay?).  Jump up above KERNBASE before entering
+    # C code.
+    mov	$relocated, %eax
+    jmp	*%eax
+```
+
+The initial, static, kernel page directory enables us to do that,
+because it maps the same `[0; 4MB)` physical addresses to `[0; 4MB)`
+and `[KERNBASE; KERNBASE + 4MB)` virtual in `kern/entrypgdir.c`:
+
+``` c
+__attribute__((__aligned__(PGSIZE)))
+pde_t entry_pgdir[NPDENTRIES] = {
+	// Map VA's [0, 4MB) to PA's [0, 4MB)
+	[0]
+		= ((uintptr_t)entry_pgtable - KERNBASE) + PTE_P,
+	// Map VA's [KERNBASE, KERNBASE+4MB) to PA's [0, 4MB)
+	[KERNBASE>>PDXSHIFT]
+		= ((uintptr_t)entry_pgtable - KERNBASE) + PTE_P + PTE_W
+};
+```
+
+The transition is necessary, because after the real paging table is
+set up, low (virtual) memory addresses are mapped to empty space. So
+if the jump wouldn't happen - kernel would crash.
