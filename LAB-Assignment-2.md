@@ -505,3 +505,17 @@ mem_init(void)
 
 At this point `make qemu-nox` should show all checks succeeding and
 `make grade` should report `Score: 70/70`.
+
+
+> 2. What entries (rows) in the page directory have been filled in at
+> this point? What addresses do they map and where do they point? In
+> other words, fill out this table as much as possible:
+
+| Entry | Base Virtual Address | Points to (logically)                     |
+|-------|----------------------|-------------------------------------------|
+| 1023  | ?                    | Page table for top 4MB of physical memory |
+| 1022  | ?                    | ?                                         |
+| .     | .                    | .                                         |
+| 2     | 0x00800000           | ?                                         |
+| 1     | 0x00400000           | ?                                         |
+| 0     | 0x00000000           | ?                                         |
