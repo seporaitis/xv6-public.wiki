@@ -612,7 +612,7 @@ if the jump wouldn't happen - kernel would crash.
 #### `mon_showmappings`:
 
 Takes input `start` address and, optionally, `end` address and prints
-mappings for `PTSIZE` chunks of memory.
+mappings for `PGSIZE` chunks of memory.
 
 
 ``` c
@@ -623,10 +623,10 @@ mon_showmappings(int argc, char **argv, struct Trapframe *tf)
 		cprintf("showmappings <start> [<end>]\n");
 		return 1;
 	}
-	uint32_t start = (uint32_t)strtol(argv[1], NULL, 16);
-	uint32_t end = start + PTSIZE;
+	uint32_t start = (uint32_t)strtol(argv[1], NULL, 0);
+	uint32_t end = start + PGSIZE;
 	if (argc > 2)
-		end = (uint32_t)strtol(argv[2], NULL, 16) + PTSIZE;
+		end = (uint32_t)strtol(argv[2], NULL, 0) + PGSIZE;
 
 	if (start == 0 && end == 0) {
 		cprintf("Couldn't parse start and end addresses: %d %d.\n", start, end);
@@ -635,15 +635,15 @@ mon_showmappings(int argc, char **argv, struct Trapframe *tf)
 
 	cprintf("|%-5s|%-19s|%-19s|%-6s|%-11s|%-11s|\n",
 		"PDX",
-		"Physical Address",
 		"Virtual Address",
+		"Physical Address",
 		"User",
 		"Writable",
 		"Present");
 
 	uint32_t i;
 	pte_t *pte;
-	for (i = start; i <= end; i += PTSIZE) {
+	for (i = start; i < end; i += PGSIZE) {
 		pte = pgdir_walk(kern_pgdir, (void *)i, 0);
 		if (pte == NULL) {
 			cprintf("| %4d| 0x%08x        | %-18s| %-5s| %-10s| %-10s|\n",
@@ -671,15 +671,16 @@ mon_showmappings(int argc, char **argv, struct Trapframe *tf)
 Sample output:
 
 ```
-K> showmappings 0xee000000 0xf0000000
-|PDX  |Physical Address   |Virtual Address    |User  |Writable   |Present    |
-|  952| 0xee000000        | Unmapped          | .    | .         | .         |
-|  953| 0xee400000        | Unmapped          | .    | .         | .         |
-|  954| 0xee800000        | Unmapped          | .    | .         | .         |
-|  955| 0xeec00000        | Unmapped          | .    | .         | .         |
-|  956| 0xef000000        | 0x0011b000        | Yes  | No        | Yes       |
-|  957| 0xef400000        | 0x00000000        | No   | No        | No        |
-|  958| 0xef800000        | Unmapped          | .    | .         | .         |
-|  959| 0xefc00000        | 0x00000000        | No   | No        | No        |
+K> showmappings 0xefff7000 0xf0000000
+|PDX  |Virtual Address    |Physical Address   |User  |Writable   |Present    |
+|  959| 0xefff7000        | 0x00000000        | No   | No        | No        |
+|  959| 0xefff8000        | 0x0010f000        | No   | Yes       | Yes       |
+|  959| 0xefff9000        | 0x00110000        | No   | Yes       | Yes       |
+|  959| 0xefffa000        | 0x00111000        | No   | Yes       | Yes       |
+|  959| 0xefffb000        | 0x00112000        | No   | Yes       | Yes       |
+|  959| 0xefffc000        | 0x00113000        | No   | Yes       | Yes       |
+|  959| 0xefffd000        | 0x00114000        | No   | Yes       | Yes       |
+|  959| 0xefffe000        | 0x00115000        | No   | Yes       | Yes       |
+|  959| 0xeffff000        | 0x00116000        | No   | Yes       | Yes       |
 |  960| 0xf0000000        | 0x00000000        | No   | Yes       | Yes       |
 ```
