@@ -608,7 +608,10 @@ if the jump wouldn't happen - kernel would crash.
 > * *Dump the contents of a range of memory given either a virtual or physical address range. Be sure the dump code behaves correctly when the range extends across page boundaries!*
 
 
-`mon_showmappings`:
+#### `mon_showmappings`:
+
+Takes input `start` address and, optionally, `end` address and prints
+mappings for `PTSIZE` chunks of memory.
 
 
 ``` c
@@ -662,4 +665,20 @@ mon_showmappings(int argc, char **argv, struct Trapframe *tf)
 
 	return 0;
 }
+```
+
+Sample output:
+
+```
+K> showmappings 0xee000000 0xf0000000
+|PDX  |Physical Address   |Virtual Address    |User  |Writable   |Present    |
+|  952| 0xee000000        | Unmapped          | .    | .         | .         |
+|  953| 0xee400000        | Unmapped          | .    | .         | .         |
+|  954| 0xee800000        | Unmapped          | .    | .         | .         |
+|  955| 0xeec00000        | Unmapped          | .    | .         | .         |
+|  956| 0xef000000        | 0x0011b000        | Yes  | No        | Yes       |
+|  957| 0xef400000        | 0x00000000        | No   | No        | No        |
+|  958| 0xef800000        | Unmapped          | .    | .         | .         |
+|  959| 0xefc00000        | 0x00000000        | No   | No        | No        |
+|  960| 0xf0000000        | 0x00000000        | No   | Yes       | Yes       |
 ```
