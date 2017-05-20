@@ -600,3 +600,66 @@ pde_t entry_pgdir[NPDENTRIES] = {
 The transition is necessary, because after the real paging table is
 set up, low (virtual) memory addresses are mapped to empty space. So
 if the jump wouldn't happen - kernel would crash.
+
+> *Challenge! Extend the JOS kernel monitor with commands to:*
+>
+> * Display in a useful and easy-to-read format all of the physical page mappings (or lack thereof) that apply to a particular range of virtual/linear addresses in the currently active address space. For example, you might enter 'showmappings 0x3000 0x5000' to display the physical page mappings and corresponding permission bits that apply to the pages at virtual addresses 0x3000, 0x4000, and 0x5000.
+> * Explicitly set, clear, or change the permissions of any mapping in the current address space.
+> * Dump the contents of a range of memory given either a virtual or physical address range. Be sure the dump code behaves correctly when the range extends across page boundaries!
+
+
+`mon_showmappings`:
+
+
+``` c
+int
+mon_showmappings(int argc, char **argv, struct Trapframe *tf)
+{
+	if (argc < 2) {
+		cprintf("showmappings <start> [<end>]\n");
+		return 1;
+	}
+	uint32_t start = (uint32_t)strtol(argv[1], NULL, 16);
+	uint32_t end = start + PTSIZE;
+	if (argc > 2)
+		end = (uint32_t)strtol(argv[2], NULL, 16) + PTSIZE;
+
+	if (start == 0 && end == 0) {
+		cprintf("Couldn't parse start and end addresses: %d %d.\n", start, end);
+		return 1;
+	}
+
+	cprintf("|%-5s|%-19s|%-19s|%-6s|%-11s|%-11s|\n",
+		"PDX",
+		"Physical Address",
+		"Virtual Address",
+		"User",
+		"Writable",
+		"Present");
+
+	uint32_t i;
+	pte_t *pte;
+	for (i = start; i <= end; i += PTSIZE) {
+		pte = pgdir_walk(kern_pgdir, (void *)i, 0);
+		if (pte == NULL) {
+			cprintf("| %4d| 0x%08x        | %-18s| %-5s| %-10s| %-10s|\n",
+				PDX(i),
+				i,
+				"Unmapped",
+				".",
+				".",
+				".");
+			continue;
+		}
+		cprintf("| %4d", PDX(i));
+		cprintf("| 0x%08x        ", i);
+		cprintf("| 0x%08x        ", PTE_ADDR(*pte));
+		cprintf("| %-5s", (*pte & PTE_U) ? "Yes" : "No");
+		cprintf("| %-10s", (*pte & PTE_W) ? "Yes" : "No");
+		cprintf("| %-10s", (*pte & PTE_P) ? "Yes" : "No");
+		cprintf("|\n");
+	}
+
+	return 0;
+}
+```
