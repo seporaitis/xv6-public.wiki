@@ -603,9 +603,9 @@ if the jump wouldn't happen - kernel would crash.
 
 > *Challenge! Extend the JOS kernel monitor with commands to:*
 >
-> * Display in a useful and easy-to-read format all of the physical page mappings (or lack thereof) that apply to a particular range of virtual/linear addresses in the currently active address space. For example, you might enter 'showmappings 0x3000 0x5000' to display the physical page mappings and corresponding permission bits that apply to the pages at virtual addresses 0x3000, 0x4000, and 0x5000.
-> * Explicitly set, clear, or change the permissions of any mapping in the current address space.
-> * Dump the contents of a range of memory given either a virtual or physical address range. Be sure the dump code behaves correctly when the range extends across page boundaries!
+> * *Display in a useful and easy-to-read format all of the physical page mappings (or lack thereof) that apply to a particular range of virtual/linear addresses in the currently active address space. For example, you might enter 'showmappings 0x3000 0x5000' to display the physical page mappings and corresponding permission bits that apply to the pages at virtual addresses 0x3000, 0x4000, and 0x5000.*
+> * *Explicitly set, clear, or change the permissions of any mapping in the current address space.*
+> * *Dump the contents of a range of memory given either a virtual or physical address range. Be sure the dump code behaves correctly when the range extends across page boundaries!*
 
 
 `mon_showmappings`:
