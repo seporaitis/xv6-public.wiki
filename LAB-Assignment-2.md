@@ -684,3 +684,137 @@ K> showmappings 0xefff7000 0xf0000000
 |  959| 0xeffff000        | 0x00116000        | No   | Yes       | Yes       |
 |  960| 0xf0000000        | 0x00000000        | No   | Yes       | Yes       |
 ```
+
+
+#### `mon_setptflags`:
+
+Explicitly sets flags on a page table entry:
+
+``` c
+int
+mon_setflags(int argc, char **argv, struct Trapframe *tf)
+{
+	if (argc < 4) {
+		cprintf("setflags <va> <user> <writable> <present>");
+		return 1;
+	}
+	uint32_t va = (uint32_t)strtol(argv[1], NULL, 0);
+	uint32_t perms = 0;
+	if ((uint32_t)strtol(argv[2], NULL, 0) > 0) {
+		perms |= PTE_U;
+	}
+	if ((uint32_t)strtol(argv[3], NULL, 0) > 0) {
+		perms |= PTE_W;
+	}
+	if ((uint32_t)strtol(argv[4], NULL, 0) > 0) {
+		perms |= PTE_P;
+	}
+
+	pte_t *pte = pgdir_walk(kern_pgdir, (void *)va, 0);
+	if (pte == NULL) {
+		cprintf("Page table entry for VA 0x%x does not exist.\n", va);
+		return 1;
+	}
+
+	*pte = PTE_ADDR(*pte) | perms;
+
+	return 0;
+}
+```
+
+
+#### `mon_dumpmemory`:
+
+Prints out requested amount of virtual or physical memory bytes.
+
+``` c
+int
+mon_dumpmemory(int argc, char **argv, struct Trapframe *tf)
+{
+	if (argc < 3) {
+		cprintf("%s <addr> <amount>\n", argv[0]);
+		return 1;
+	}
+
+
+	uint32_t *ptr = NULL;
+	uint32_t amount = (uint32_t)strtol(argv[2], NULL, 0);
+
+	if (strcmp(argv[0], "dumpphysical") == 0) {
+		physaddr_t addr = (physaddr_t)strtol(argv[1], NULL, 0);
+		ptr = KADDR(addr);
+	} else if (strcmp(argv[0], "dumpvirtual") == 0) {
+		ptr = (void *)strtol(argv[1], NULL, 0);
+	} else {
+		cprintf("Unknown command!\n");
+		return 1;
+	}
+
+	uint32_t i;
+	for (i = 0; i <= amount; i += 1) {
+		cprintf("0x%08x: %08x\n", ptr + i, *(ptr+i));
+	}
+
+	return 0;
+}
+```
+
+
+#### `mon_getpdflags`:
+
+Prints page directory flags for specified linear address:
+
+``` c
+int
+mon_getpdflags(int argc, char **argv, struct Trapframe *tf)
+{
+	if (argc < 2) {
+		cprintf("getpdflags <va>\n");
+		return 1;
+	}
+	uint32_t va = (uint32_t)strtol(argv[1], NULL, 0);
+	pde_t pde = kern_pgdir[PDX(va)];
+	cprintf("Page directory flags for VA 0x%x:\n", va);
+	cprintf(" - User: %s\n", (pde & PTE_U) ? "Yes" : "No");
+	cprintf(" - Writable: %s\n", (pde & PTE_W) ? "Yes" : "No");
+	cprintf(" - Present: %s\n", (pde & PTE_P) ? "Yes" : "No");
+
+	return 0;
+}
+```
+
+#### `mon_setpdflags`:
+
+Sets page directory flags for specified linear address:
+
+``` c
+int
+mon_setpdflags(int argc, char **argv, struct Trapframe *tf)
+{
+	if (argc < 4) {
+		cprintf("setpdflags <va> <user> <writable> <present>\n");
+		return 1;
+	}
+	uint32_t va = (uint32_t)strtol(argv[1], NULL, 0);
+	uint32_t perms = 0;
+	if ((uint32_t)strtol(argv[2], NULL, 0) > 0) {
+		perms |= PTE_U;
+	}
+	if ((uint32_t)strtol(argv[3], NULL, 0) > 0) {
+		perms |= PTE_W;
+	}
+	if ((uint32_t)strtol(argv[4], NULL, 0) > 0) {
+		perms |= PTE_P;
+	}
+
+	pde_t *pde = &kern_pgdir[PDX(va)];
+	if (pde == NULL) {
+		cprintf("Page directory entry or VA 0x%x does not exist.\n", va);
+		return 1;
+	}
+
+	*pde = (*pde & ~0x3FF) | perms;
+
+	return 1;
+}
+```
