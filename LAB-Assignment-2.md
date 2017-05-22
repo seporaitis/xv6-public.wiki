@@ -609,7 +609,7 @@ if the jump wouldn't happen - kernel would crash.
 > * *Do anything else that you think might be useful later for debugging the kernel. (There's a good chance it will be!)*
 
 
-#### `mon_showmappings`:
+#### `showmappings`:
 
 Takes input `start` address and, optionally, `end` address and prints
 mappings for `PGSIZE` chunks of memory.
@@ -686,7 +686,7 @@ K> showmappings 0xefff7000 0xf0000000
 ```
 
 
-#### `mon_setptflags`:
+#### `setptflags`:
 
 Explicitly sets flags on a page table entry:
 
@@ -723,7 +723,7 @@ mon_setflags(int argc, char **argv, struct Trapframe *tf)
 ```
 
 
-#### `mon_dumpmemory`:
+#### `dumpvirtual`, `dumpphysical`:
 
 Prints out requested amount of virtual or physical memory bytes.
 
@@ -760,7 +760,7 @@ mon_dumpmemory(int argc, char **argv, struct Trapframe *tf)
 ```
 
 
-#### `mon_getpdflags`:
+#### `getpdflags`:
 
 Prints page directory flags for specified linear address:
 
@@ -783,7 +783,7 @@ mon_getpdflags(int argc, char **argv, struct Trapframe *tf)
 }
 ```
 
-#### `mon_setpdflags`:
+#### `setpdflags`:
 
 Sets page directory flags for specified linear address:
 
