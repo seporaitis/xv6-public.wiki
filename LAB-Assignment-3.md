@@ -86,3 +86,26 @@
 ```
 
 > *will panic with the message `"env_alloc: out of memory"`.*
+
+
+### `env_init`
+
+``` c
+void
+env_init(void)
+{
+    int32_t i;
+    for (i = NENV - 1; i >= 0; i--) {
+        envs[i].env_link = env_free_list;
+        envs[i].env_status = ENV_FREE;
+        envs[i].env_runs = 0;
+        envs[i].env_type = ENV_TYPE_USER;
+        envs[i].env_pgdir = NULL;
+        env_free_list = &envs[i];
+    }
+
+    // Per-CPU part of the initialization
+    env_init_percpu();
+}
+
+```
