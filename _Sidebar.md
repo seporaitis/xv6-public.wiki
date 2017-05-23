@@ -21,6 +21,7 @@
 * Labs
   * [Assignment #1](LAB-Assignment-1)
   * [Assignment #2](LAB-Assignment-2)
+  * [Assignment #3](LAB-Assignment-3)
 * Memory
   * [Address Translation](MEM-Address-Translation)
   * [Page Translation](MEM-Page-Translation)
