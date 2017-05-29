@@ -237,3 +237,23 @@ env_run(struct Env *e)
 > *Manual), if you haven't already.*
 
 Read and updated [Interrupts](CPU-Interrupts) page.
+
+
+## Exercise #4
+
+> *Edit `trapentry.S` and `trap.c` and implement the features*
+> *described above. The macros `TRAPHANDLER` and `TRAPHANDLER_NOEC`*
+> *in `trapentry.S` should help you, as well as the `T_*` defines in*
+> *`inc/trap.h`. You will need to add an entry point in `trapentry.S`*
+> *(using those macros) for each trap defined in `inc/trap.h`, and*
+> *you'll have to provide `_alltraps` which the `TRAPHANDLER` macros*
+> *refer to. You will also need to modify `trap_init()` to initialize*
+> *the `idt` to point to each of these entry points defined in*
+> *`trapentry.S`; the `SETGATE` macro will be helpful here.*
+
+> *Your `_alltraps` should:*
+>
+> 1. *push values to make the stack look like a `struct Trapframe`*
+> 2. *load `GD_KD` into `%ds` and `%es`*
+> 3. *`pushl %esp` to pass a pointer to the `Trapframe` as an argument to `trap()`*
+> 4. *`call trap` (can `trap` ever return?)*
