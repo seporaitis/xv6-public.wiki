@@ -434,70 +434,49 @@ mem_init(void)
 
     // ...
 
-    //////////////////////////////////////////////////////////////////////
-    // Map 'pages' read-only by the user at linear address UPAGES
-    // Permissions:
-    //    - the new image at UPAGES -- kernel R, user R
-    //      (ie. perm = PTE_U | PTE_P)
-    //    - pages itself -- kernel RW, user NONE
-    // Your code goes here:
-    n = ROUNDUP(npages * sizeof(struct PageInfo), PGSIZE);
-    for (i = 0; i < n; i += PGSIZE) {
-        boot_map_region(
-            kern_pgdir,
-            UPAGES + i,
-            PGSIZE,
-            PADDR(pages) + i,
-            PTE_U | PTE_P);
-    }
-    for (i = 0; i < npages * PGSIZE; i += PGSIZE) {
-        boot_map_region(
-            kern_pgdir,
-            KERNBASE + i,
-            PGSIZE,
-            i,
-            PTE_P);
-    }
+	//////////////////////////////////////////////////////////////////////
+	// Map 'pages' read-only by the user at linear address UPAGES
+	// Permissions:
+	//    - the new image at UPAGES -- kernel R, user R
+	//      (ie. perm = PTE_U | PTE_P)
+	//    - pages itself -- kernel RW, user NONE
+	// Your code goes here:
+	boot_map_region(kern_pgdir,
+			UPAGES,
+			ROUNDUP(npages * sizeof(struct PageInfo), PGSIZE),
+			PADDR(pages),
+			PTE_U | PTE_P);
 
     //////////////////////////////////////////////////////////////////////
-    // Use the physical memory that 'bootstack' refers to as the kernel
-    // stack.  The kernel stack grows down from virtual address KSTACKTOP.
-    // We consider the entire range from [KSTACKTOP-PTSIZE, KSTACKTOP)
-    // to be the kernel stack, but break this into two pieces:
-    //     * [KSTACKTOP-KSTKSIZE, KSTACKTOP) -- backed by physical memory
-    //     * [KSTACKTOP-PTSIZE, KSTACKTOP-KSTKSIZE) -- not backed; so if
-    //       the kernel overflows its stack, it will fault rather than
-    //       overwrite memory.  Known as a "guard page".
-    //     Permissions: kernel RW, user NONE
-    // Your code goes here:
-    for (i = 0; i < KSTKSIZE; i += PGSIZE) {
-        boot_map_region(
-            kern_pgdir,
-            (uintptr_t)(KSTACKTOP - KSTKSIZE + i),
-            PGSIZE,
-            PADDR(bootstack) + i,
-            PTE_W | PTE_P);
-    }
+	// Use the physical memory that 'bootstack' refers to as the kernel
+	// stack.  The kernel stack grows down from virtual address KSTACKTOP.
+	// We consider the entire range from [KSTACKTOP-PTSIZE, KSTACKTOP)
+	// to be the kernel stack, but break this into two pieces:
+	//     * [KSTACKTOP-KSTKSIZE, KSTACKTOP) -- backed by physical memory
+	//     * [KSTACKTOP-PTSIZE, KSTACKTOP-KSTKSIZE) -- not backed; so if
+	//       the kernel overflows its stack, it will fault rather than
+	//       overwrite memory.  Known as a "guard page".
+	//     Permissions: kernel RW, user NONE
+	// Your code goes here:
+	boot_map_region(kern_pgdir,
+			KSTACKTOP - KSTKSIZE,
+			ROUNDUP(KSTKSIZE, PGSIZE),
+			PADDR(bootstack),
+			PTE_W | PTE_P);
 
     //////////////////////////////////////////////////////////////////////
-    // Map all of physical memory at KERNBASE.
-    // Ie.  the VA range [KERNBASE, 2^32) should map to
-    //      the PA range [0, 2^32 - KERNBASE)
-    // We might not have 2^32 - KERNBASE bytes of physical memory, but
-    // we just set up the mapping anyway.
-    // Permissions: kernel RW, user NONE
-    // Your code goes here:
-    uint64_t limit = 1;
-    limit <<= 32;
-    limit -= KERNBASE;
-    for (i = 0; i < limit; i += PGSIZE) {
-        boot_map_region(
-            kern_pgdir,
-            (uintptr_t)(KERNBASE + i),
-            PGSIZE,
-            i,
-            PTE_W | PTE_P);
-    }
+	// Map all of physical memory at KERNBASE.
+	// Ie.  the VA range [KERNBASE, 2^32) should map to
+	//      the PA range [0, 2^32 - KERNBASE)
+	// We might not have 2^32 - KERNBASE bytes of physical memory, but
+	// we just set up the mapping anyway.
+	// Permissions: kernel RW, user NONE
+	// Your code goes here:
+	boot_map_region(kern_pgdir,
+			KERNBASE,
+			ROUNDUP(-KERNBASE-1, PGSIZE),
+			0,
+			PTE_W | PTE_P);
 
     // ...
 }
