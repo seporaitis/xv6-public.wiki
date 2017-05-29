@@ -1,4 +1,76 @@
-# Interrupts
+# Interrupts and Exceptions
+
+## What is an interrupt and exception?
+
+_Ref: (5.1, Intel 64 and IA-32 Architectures Software Developer's Manual)_
+
+Interrupts and exceptions are events that indicate that a condition
+exists somewhere in the system, the processor, or within the currently
+executing program or task that requires the attention of a processor.
+
+## When is interrupt handler invoked?
+
+_Ref: (5.1, Intel 64 and IA-32 Architectures Software Developer's Manual)_
+
+Interrupts and exceptions typically result in a forced transfer of
+execution from the currently running program or task to a special
+software routine or task called an interrupt handler.
+
+## What does 'handling the interrupt or exception' mean?
+
+_Ref: (5.1, Intel 64 and IA-32 Architectures Software Developer's Manual)_
+
+The action taken by a processor in response to an interrupt or
+exception is referred to as servicing or handling the interrupt or
+exception.
+
+## What can generate interrupts?
+
+_Ref: (5.1, Intel 64 and IA-32 Architectures Software Developer's Manual)_
+
+System hardware uses interrupts to handle events external to the
+processor, such as requests to service peripheral devices.
+
+Software can also generate interrupts by executing `INT n`
+instruction.
+
+## When do exceptions occur?
+
+_Ref: (5.1, Intel 64 and IA-32 Architectures Software Developer's Manual)_
+
+Exceptions occur when the processor detects an error condition while
+executing an instruction, such as division by zero. The processor
+detects a variety of error conditions including protection violations,
+page faults, and internal machine faults.
+
+## What are exception and interrupt vectors?
+
+_Ref: (5.2, Intel 64 and IA-32 Architectures Software Developer's Manual)_
+
+A unique identification number assigned to each interrupt and
+exception condition to aid in handling them.
+
+## What is the allowable range of vector numbers?
+
+_Ref: (5.2, Intel 64 and IA-32 Architectures Software Developer's Manual)_
+
+The allowable range for vector numbers is `0-255`.
+
+Vectors in the range `0-31` are reserved by the Intel 64 and IA-32
+architectures for architecture-defined exceptions and interrupts.
+
+Vectors in the range `32-255` are designated as user-defined
+interrupts and are not reserved by the Intel 64 and IA-32
+architecture. These interrupts are generally assigned to external I/O
+devices to enable those devices to send interrupts to the processor
+through one of the external hardware interrupt mechanisms.
+
+## What are the sources of interrupts?
+
+1. External (hardware generated) interrupts
+2. Software-generated interrupts.
+
+# Interrupt Descriptor Table
 
 ## What is Interrupt Descriptor Table
 
