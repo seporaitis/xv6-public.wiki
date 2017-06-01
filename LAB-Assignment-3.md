@@ -257,3 +257,95 @@ Read and updated [Interrupts](CPU-Interrupts) page.
 > 2. *load `GD_KD` into `%ds` and `%es`*
 > 3. *`pushl %esp` to pass a pointer to the `Trapframe` as an argument to `trap()`*
 > 4. *`call trap` (can `trap` ever return?)*
+
+
+### `kern/trapentry.S`
+
+``` assembly
+.text
+
+/*
+ * Lab 3: Your code here for generating entry points for the different traps.
+ */
+
+	TRAPHANDLER_NOEC(exc_divide, T_DIVIDE)
+	TRAPHANDLER_NOEC(trap_debug, T_DEBUG)
+	TRAPHANDLER_NOEC(int_nmi, T_NMI)
+	TRAPHANDLER_NOEC(trap_brkpt, T_BRKPT)
+	TRAPHANDLER_NOEC(trap_oflow, T_OFLOW)
+	TRAPHANDLER_NOEC(fault_bound, T_BOUND)
+	TRAPHANDLER_NOEC(fault_illop, T_ILLOP)
+	TRAPHANDLER_NOEC(fault_device, T_DEVICE)
+	TRAPHANDLER(abrt_dblflt, T_DBLFLT)
+	TRAPHANDLER(reserved9, 9)
+	TRAPHANDLER(fault_tss, T_TSS)
+	TRAPHANDLER(fault_segnp, T_SEGNP)
+	TRAPHANDLER(fault_stack, T_STACK)
+	TRAPHANDLER(fault_gpflt, T_GPFLT)
+	TRAPHANDLER(fault_pgflt, T_PGFLT)
+	TRAPHANDLER(reserved15, 15)
+	TRAPHANDLER_NOEC(fault_fperr, T_FPERR)
+	TRAPHANDLER(fault_align, T_ALIGN)
+	TRAPHANDLER_NOEC(abrt_mchk, T_MCHK)
+	TRAPHANDLER_NOEC(fault_simderr, T_SIMDERR)
+
+
+/*
+ * Lab 3: Your code here for _alltraps
+ */
+
+_alltraps:
+	pushl %ds
+	pushl %es
+	pushal
+	movw $GD_KD, %ax
+	movw %ax, %ds
+	movw %ax, %es
+	pushl %esp
+	call trap
+
+
+.data
+.globl trap_handlers
+trap_handlers:
+	.long exc_divide
+	.long trap_debug
+	.long int_nmi
+	.long trap_brkpt
+	.long trap_oflow
+	.long fault_bound
+	.long fault_illop
+	.long fault_device
+	.long abrt_dblflt
+	.long reserved9
+	.long fault_tss
+	.long fault_segnp
+	.long fault_gpflt
+	.long fault_pgflt
+	.long reserved15
+	.long fault_fperr
+	.long fault_align
+	.long abrt_mchk
+	.long fault_simderr
+
+```
+
+
+### `trap_init()`
+
+``` c
+void
+trap_init(void)
+{
+	extern struct Segdesc gdt[];
+	extern uint32_t trap_handlers[];
+
+	uint32_t i = 0;
+	for (i; i <= T_SIMDERR; ++i)
+		SETGATE(idt[i], 1, GD_KT, trap_handlers[i], 0);
+
+	SETGATE(idt[T_NMI], 0, GD_KT, trap_handlers[T_NMI], 0);
+
+	trap_init_percpu();
+}
+```
