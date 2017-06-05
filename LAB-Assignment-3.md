@@ -433,3 +433,89 @@ _alltraps:
 	pushl %esp
 	call trap
 ```
+
+
+> *What is the purpose of having an individual handler function for*
+> *each exception/interrupt? (i.e., if all exceptions/interrupts were*
+> *delivered to the same handler, what feature that exists in the*
+> *current implementation could not be provided?)*
+
+Permission protection mechanism could not be provided by the processor.
+
+> Did you have to do anything to make the `user/softint` program
+> behave correctly? The grade script expects it to produce a general
+> protection fault (trap `13`), but softint's code says `int $14`. Why
+> should this produce interrupt vector 13?
+
+In fact for whatever reason it did actually raise page fault trap, it
+stopped doing that after simplifying `trapentry.S` file as per above
+task. It then started raising General Protection fault, which is
+intended, because Page Fault trap is set to be callable only from
+kernel code. Because `user/softint` tries to `int 14` - CPU faults and
+raises General Protection fault (vec `13`) instead.
+
+> What happens if the kernel actually allows softint's `int $14`
+> instruction to invoke the kernel's page fault handler (which is
+> interrupt vector 14)?
+
+Easy to check by putting below after the loop in `trap_init()`:
+
+``` c
+    SETGATE(idt[T_PGFLT], 0, GD_KT, trap_handlers[T_PGFLT], 3);
+```
+
+It successfully raises a page fault:
+
+```
+Incoming TRAP frame at 0xefffffc0
+[00001000] user fault va 00000000 ip 0000001b
+TRAP frame at 0xefffffc0
+  edi  0x00000000
+  esi  0x00000000
+  ebp  0xeebfdfd0
+  oesp 0xefffffe0
+  ebx  0x00000000
+  edx  0x00000000
+  ecx  0x00000000
+  eax  0x00000000
+  es   0x----0023
+  ds   0x----0023
+  trap 0x0000000e Page Fault
+  cr2  0x00000000
+  err  0x00800038 [kernel, read, not-present]
+  eip  0x0000001b
+  cs   0x----0046
+  flag 0xeebfdfd0
+  esp  0x00000023
+  ss   0x----ff53
+```
+
+
+## Exercise #5
+
+> *Modify `trap_dispatch()` to dispatch page fault exceptions to*
+> *`page_fault_handler()`. You should now be able to get `make grade`*
+> *to succeed on the `faultread`, `faultreadkernel`, `faultwrite`, and*
+> *`faultwritekernel` tests. If any of them don't work, figure out why*
+> *and fix them.*
+
+### `trap_dispatch()`
+
+``` c
+static void
+trap_dispatch(struct Trapframe *tf)
+{
+	if (tf->tf_trapno == T_PGFLT) {
+		page_fault_handler(tf);
+		return;
+	}
+
+	print_trapframe(tf);
+	if (tf->tf_cs == GD_KT)
+		panic("unhandled trap in kernel");
+	else {
+		env_destroy(curenv);
+		return;
+	}
+}
+```
