@@ -660,3 +660,101 @@ applications to invoke potentially dangerous kernel code.
 > *to confirm your understanding of the system call interface. Handle*
 > *all the system calls listed in `inc/syscall.h` by invoking the*
 > *corresponding kernel function for each call.*
+
+
+### `trapentry.S`
+
+``` assembly
+    TRAPHANDLER_NOEC(trap_syscall, T_SYSCALL)
+```
+
+
+### `trap_init()`
+
+``` c
+    // ...
+
+    SETGATE(idt[T_SYSCALL], 0, GD_KT, trap_handlers[T_SYSCALL], 3);
+
+    // ...
+```
+
+
+### `trap_dispatch()`
+
+``` c
+    // ...
+
+    if (tf->tf_trapno == T_SYSCALL) {
+		uint32_t result = syscall(tf->tf_regs.reg_eax, tf->tf_regs.reg_edx, tf->tf_regs.reg_ecx, tf->tf_regs.reg_ebx, tf->tf_regs.reg_edi, tf->tf_regs.reg_esi);
+		tf->tf_regs.reg_eax = result;
+		return;
+	}
+
+    // ...
+```
+
+
+### `user_mem_check()`
+
+``` c
+int
+user_mem_check(struct Env *env, const void *va, size_t len, int perm)
+{
+	uintptr_t ptr = (uintptr_t)va;
+	uintptr_t ptrend = (uintptr_t)va + (len + 2 * PGSIZE);
+	pte_t *pte;
+	for (; ptr < ptrend; ptr += PGSIZE) {
+		if (ptr >= ULIM) {
+			user_mem_check_addr = ptr;
+			return -E_FAULT;
+		}
+		pte = pgdir_walk(env->env_pgdir, (void *)ptr, 0);
+		if (!pte) {
+			user_mem_check_addr = ptr;
+			return -E_FAULT;
+		}
+		if ((*pte & perm) != perm) {
+			user_mem_check_addr = ptr;
+			return -E_FAULT;
+		}
+
+	}
+
+	return 0;
+}
+```
+
+
+### `sys_cputs()`
+
+``` c
+    // ...
+
+    user_mem_assert(curenv, (void *)s, len, PTE_U);
+
+    // ...
+```
+
+
+### `syscall()`
+
+``` c
+int32_t
+syscall(uint32_t syscallno, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5)
+{
+	switch (syscallno) {
+	case SYS_cputs:
+		sys_cputs((char *)a1, a2);
+		return 0;
+	case SYS_cgetc:
+		return sys_cgetc();
+	case SYS_getenvid:
+		return sys_getenvid();
+	case SYS_env_destroy:
+		return sys_env_destroy(a1);
+	default:
+		return -E_INVAL;
+	}
+}
+```
