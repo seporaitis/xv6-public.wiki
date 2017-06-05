@@ -695,14 +695,85 @@ applications to invoke potentially dangerous kernel code.
 ```
 
 
+### `syscall()`
+
+``` c
+int32_t
+syscall(uint32_t syscallno, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5)
+{
+	switch (syscallno) {
+	case SYS_cputs:
+		sys_cputs((char *)a1, a2);
+		return 0;
+	case SYS_cgetc:
+		return sys_cgetc();
+	case SYS_getenvid:
+		return sys_getenvid();
+	case SYS_env_destroy:
+		return sys_env_destroy(a1);
+	default:
+		return -E_INVAL;
+	}
+}
+```
+
+## Exercise #8
+
+> *Add the required code to the user library, then boot your*
+> *kernel. You should see `user/hello` print `"hello, world"` and*
+> *then print `"i am environment 00001000"`. `user/hello` then*
+> *attempts to `"exit"` by calling `sys_env_destroy()` (see*
+> *`lib/libmain.c` and `lib/exit.c`). Since the kernel currently only*
+> *supports one user environment, it should report that it has*
+> *destroyed the only environment and then drop into the kernel*
+> *monitor. You should be able to get `make grade` to succeed on the*
+> *`hello` test.*
+
+
+### `lib/libmain.c`
+
+``` c
+    // ...
+
+    thisenv = (struct Env *)envs + ENVX(sys_getenvid());
+
+    // ...
+```
+
+
+## Exercise #9
+
+> *Change `kern/trap.c` to panic if a page fault happens in kernel*
+> *mode.*
+
+> *Read `user_mem_assert` in `kern/pmap.c` and implement*
+> *`user_mem_check` in that same file.*
+
+> *Change `kern/syscall.c` to sanity check arguments to system calls.*
+
+
+### `page_fault_handler()`
+
+``` c
+    // ...
+
+	if (tf->tf_cs == GD_KT) {
+		print_trapframe(tf);
+		panic("kernel fault va %08x\n", fault_va);
+	}
+
+    // ...
+```
+
+
 ### `user_mem_check()`
 
 ``` c
 int
 user_mem_check(struct Env *env, const void *va, size_t len, int perm)
 {
-	uintptr_t ptr = (uintptr_t)va;
-	uintptr_t ptrend = (uintptr_t)va + (len + 2 * PGSIZE);
+	uintptr_t ptr = (uintptr_t) ROUNDDOWN(va, PGSIZE);
+	uintptr_t ptrend = (uintptr_t) ROUNDUP(va + len + 1, PGSIZE);
 	pte_t *pte;
 	for (; ptr < ptrend; ptr += PGSIZE) {
 		if (ptr >= ULIM) {
@@ -711,11 +782,11 @@ user_mem_check(struct Env *env, const void *va, size_t len, int perm)
 		}
 		pte = pgdir_walk(env->env_pgdir, (void *)ptr, 0);
 		if (!pte) {
-			user_mem_check_addr = ptr;
+			user_mem_check_addr = ptr < (uintptr_t)va ? (uintptr_t)va : ptr;
 			return -E_FAULT;
 		}
-		if ((*pte & perm) != perm) {
-			user_mem_check_addr = ptr;
+		if (((*pte) & perm) != perm) {
+			user_mem_check_addr = ptr < (uintptr_t)va ? (uintptr_t)va : ptr;
 			return -E_FAULT;
 		}
 
@@ -737,24 +808,25 @@ user_mem_check(struct Env *env, const void *va, size_t len, int perm)
 ```
 
 
-### `syscall()`
+> *Boot your kernel, running `user/buggyhello`. The environment should*
+> *be destroyed, and the kernel should not panic.*
 
-``` c
-int32_t
-syscall(uint32_t syscallno, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5)
-{
-	switch (syscallno) {
-	case SYS_cputs:
-		sys_cputs((char *)a1, a2);
-		return 0;
-	case SYS_cgetc:
-		return sys_cgetc();
-	case SYS_getenvid:
-		return sys_getenvid();
-	case SYS_env_destroy:
-		return sys_env_destroy(a1);
-	default:
-		return -E_INVAL;
-	}
-}
+Output:
+
+```
+6828 decimal is 15254 octal!
+Physical memory: 131072K available, base = 640K, extended = 130432K
+check_page_alloc() succeeded!
+check_page() succeeded!
+check_kern_pgdir() succeeded!
+check_page_installed_pgdir() succeeded!
+[00000000] new env 00001000
+Incoming TRAP frame at 0xefffffbc
+Incoming TRAP frame at 0xefffffbc
+[00001000] user_mem_check assertion failure for va 00000001
+[00001000] free env 00001000
+Destroyed the only environment - nothing more to do!
+Welcome to the JOS kernel monitor!
+Type 'help' for a list of commands.
+K>
 ```
