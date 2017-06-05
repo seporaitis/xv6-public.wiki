@@ -830,3 +830,35 @@ Welcome to the JOS kernel monitor!
 Type 'help' for a list of commands.
 K>
 ```
+
+## Exercise #10
+
+> *Boot your kernel, running `user/evilhello`. The environment should*
+> *be destroyed, and the kernel should not panic. You should see:*
+
+```
+	[00000000] new env 00001000
+	...
+	[00001000] user_mem_check assertion failure for va f010000c
+	[00001000] free env 00001000
+```
+
+Actual output:
+
+```
+6828 decimal is 15254 octal!
+Physical memory: 131072K available, base = 640K, extended = 130432K
+check_page_alloc() succeeded!
+check_page() succeeded!
+check_kern_pgdir() succeeded!
+check_page_installed_pgdir() succeeded!
+[00000000] new env 00001000
+Incoming TRAP frame at 0xefffffbc
+Incoming TRAP frame at 0xefffffbc
+[00001000] user_mem_check assertion failure for va f0100000
+[00001000] free env 00001000
+Destroyed the only environment - nothing more to do!
+Welcome to the JOS kernel monitor!
+Type 'help' for a list of commands.
+K>
+```
