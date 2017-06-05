@@ -519,3 +519,127 @@ trap_dispatch(struct Trapframe *tf)
 	}
 }
 ```
+
+## Exercise #6
+
+> Modify `trap_dispatch()` to make breakpoint exceptions invoke the
+> kernel monitor. You should now be able to get `make grade` to
+> succeed on the `breakpoint` test.
+
+
+### `trap_init()`
+
+``` c
+    // ...
+
+    SETGATE(idt[T_BRKPT], 0, GD_KT, trap_handlers[T_BRKPT], 3);
+
+    // ...
+```
+
+
+### `trap_dispatch()`
+
+``` c
+static void
+trap_dispatch(struct Trapframe *tf)
+{
+	// Handle processor exceptions.
+	if (tf->tf_trapno == T_PGFLT) {
+		page_fault_handler(tf);
+		return;
+	}
+
+	if (tf->tf_trapno == T_BRKPT) {
+		monitor(tf);
+		return;
+	}
+
+	// Unexpected trap: The user process or the kernel has a bug.
+	print_trapframe(tf);
+	if (tf->tf_cs == GD_KT)
+		panic("unhandled trap in kernel");
+	else {
+		env_destroy(curenv);
+		return;
+	}
+}
+```
+
+
+> *Challenge! Modify the JOS kernel monitor so that you can*
+> *`'continue'` execution from the current location (e.g., after the*
+> *`int3`, if the kernel monitor was invoked via the `breakpoint`*
+> *exception), and so that you can single-step one instruction at a*
+> *time. You will need to understand certain bits of the `EFLAGS`*
+> *register in order to implement single-stepping.*
+
+
+### `mon_continue()`
+
+Set resume flag (`FL_RF`), which controls the processor's response to
+debug exceptions, and clear trap flag (`FL_TF`).
+
+
+``` c
+int
+mon_continue(int argc, char **argv, struct Trapframe *tf)
+{
+	if (!tf) {
+		cprintf("mon_continue: not inside a trap.\n");
+		return 0;
+	}
+
+	tf->tf_eflags |= FL_RF;
+	tf->tf_eflags &= ~FL_TF;
+
+	return -1;
+}
+```
+
+
+### `mon_next()`
+
+Set trap flag (`FL_TF`), which enables single-step mode for debugging.
+
+``` c
+int
+mon_next(int argc, char **argv, struct Trapframe *tf)
+{
+	if (!tf) {
+		cprintf("mon_next: not inside a trap.\n");
+		return 0;
+	}
+
+	tf->tf_eflags |= FL_TF;
+
+	return -1;
+}
+```
+
+
+> *The break point test case will either generate a break point*
+> *exception or a general protection fault depending on how you*
+> *initialized the break point entry in the IDT (i.e., your call to*
+> *`SETGATE` from `trap_init`). Why? How do you need to set it up in*
+> *order to get the breakpoint exception to work as specified above*
+> *and what incorrect setup would cause it to trigger a general*
+> *protection fault?*
+
+General protection fault would be raised if `T_BRKPT` gate would be
+set up with DPL `0` - kernel only, setting it to `3` allows calling
+the interrupt from userland:
+
+``` c
+    // ...
+
+    SETGATE(idt[T_BRKPT], 0, GD_KT, trap_handlers[T_BRKPT], 3);
+
+    // ...
+```
+
+> *What do you think is the point of these mechanisms, particularly*
+> *in light of what the `user/softint` test program does?*
+
+Increased security, by preventing potentially malicious userland
+applications to invoke potentially dangerous kernel code.
