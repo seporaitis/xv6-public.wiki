@@ -349,3 +349,87 @@ trap_init(void)
 	trap_init_percpu();
 }
 ```
+
+
+> *Challenge! You probably have a lot of very similar code right now,*
+> *between the lists of `TRAPHANDLER` in `trapentry.S` and their*
+> *installations in `trap.c`. Clean this up. Change the macros in*
+> *`trapentry.S` to automatically generate a table for `trap.c` to*
+> *use. Note that you can switch between laying down code and data in*
+> *the assembler by using the directives `.text` and `.data`.*
+
+Updated macros:
+
+``` assembly
+#define TRAPHANDLER(name, num)						\
+	.text;                                                          \
+	.globl name;		/* define global symbol for 'name' */	\
+	.type name, @function;	/* symbol type is function */		\
+	.align 2;		/* align function definition */		\
+	name:			/* function starts here */		\
+	pushl $(num);							\
+	jmp _alltraps;                                                  \
+	.data;                                                          \
+	.long name;
+
+#define TRAPHANDLER_NOEC(name, num)					\
+	.text;                                                          \
+	.globl name;							\
+	.type name, @function;						\
+	.align 2;							\
+	name:								\
+	pushl $0;							\
+	pushl $(num);							\
+	jmp _alltraps;                                                  \
+	.data;                                                          \
+	.long name;
+```
+
+The rest of the file:
+
+``` assembly
+.data
+.globl trap_handlers
+trap_handlers:
+
+/*
+ * Lab 3: Your code here for generating entry points for the different traps.
+ */
+
+	TRAPHANDLER_NOEC(exc_divide, T_DIVIDE)
+	TRAPHANDLER_NOEC(trap_debug, T_DEBUG)
+	TRAPHANDLER_NOEC(int_nmi, T_NMI)
+	TRAPHANDLER_NOEC(trap_brkpt, T_BRKPT)
+	TRAPHANDLER_NOEC(trap_oflow, T_OFLOW)
+	TRAPHANDLER_NOEC(fault_bound, T_BOUND)
+	TRAPHANDLER_NOEC(fault_illop, T_ILLOP)
+	TRAPHANDLER_NOEC(fault_device, T_DEVICE)
+	TRAPHANDLER(abrt_dblflt, T_DBLFLT)
+	TRAPHANDLER_NOEC(reserved9, 9)
+	TRAPHANDLER(fault_tss, T_TSS)
+	TRAPHANDLER(fault_segnp, T_SEGNP)
+	TRAPHANDLER(fault_stack, T_STACK)
+	TRAPHANDLER(fault_gpflt, T_GPFLT)
+	TRAPHANDLER(fault_pgflt, T_PGFLT)
+	TRAPHANDLER_NOEC(reserved15, 15)
+	TRAPHANDLER_NOEC(fault_fperr, T_FPERR)
+	TRAPHANDLER(fault_align, T_ALIGN)
+	TRAPHANDLER_NOEC(abrt_mchk, T_MCHK)
+	TRAPHANDLER_NOEC(fault_simderr, T_SIMDERR)
+
+/*
+ * Lab 3: Your code here for _alltraps
+*/
+
+.text
+
+_alltraps:
+	pushl %ds
+	pushl %es
+	pushal
+	movw $GD_KD, %ax
+	movw %ax, %ds
+	movw %ax, %es
+	pushl %esp
+	call trap
+```
