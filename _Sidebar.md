@@ -7,6 +7,7 @@
   * [Strings](C-Strings)
 * CPU
   * [Interrupts](CPU-Interrupts)
+  * [Multi-processor Management](CPU-Multiprocessor-Management)
   * [Protected mode](CPU-Protected_Mode)
   * [Registers](CPU-Registers)
     * [EFLAGS](CPU-Registers-EFLAGS)
