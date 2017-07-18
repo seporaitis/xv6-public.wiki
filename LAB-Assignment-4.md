@@ -112,11 +112,26 @@ page_init(void)
 
 `check_page()` now succeeds.
 
-> *Compare `kern/mpentry.S` side by side with `boot/boot.S`. Bearing*
-> *in mind that `kern/mpentry.S` is compiled and linked to run above*
-> *`KERNBASE` just like everything else in the kernel, what is the*
-> *purpose of macro `MPBOOTPHYS`? Why is it necessary in*
-> *`kern/mpentry.S` but not in `boot/boot.S`? In other words, what*
-> *could go wrong if it were omitted in `kern/mpentry.S`? Hint:*
-> *recall the differences between the link address and the load*
-> *address that we have discussed in Lab 1.*
+> *1. Compare `kern/mpentry.S` side by side with*
+> *`boot/boot.S`. Bearing in mind that `kern/mpentry.S` is compiled*
+> *and linked to run above `KERNBASE` just like everything else in*
+> *the kernel, what is the purpose of macro `MPBOOTPHYS`? Why is it*
+> *necessary in `kern/mpentry.S` but not in `boot/boot.S`? In other*
+> *words, what could go wrong if it were omitted in `kern/mpentry.S`?*
+> *Hint: recall the differences between the link address and the*
+> *load address that we have discussed in Lab 1.*
+
+`kern/mpentry.S` does not need to enable A20 (**NOTE:** don't know
+why, but guess is that once enabled it's enabled for all CPUs).
+
+It also uses `MPBOOTPHYS` to calculate absolute addresses of its
+symbols, rather than relying on the linker to fill them. The reason
+for this is that link and load addresses are virtual addresses,
+whereas the code in `boot_aps` copies the `kern/mpentry.S` code
+directly to physical address `MPENTRY_PADDR`. The AP CPUs are still in
+real mode and do not use page tables to address the memory, therefore
+they would not be able to find and execute the code as it could end up
+anywhere in physical memory, if it weren't for `boot_aps`.
+
+
+## Exercise #3
