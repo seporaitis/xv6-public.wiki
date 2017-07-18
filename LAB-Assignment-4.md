@@ -135,3 +135,9 @@ anywhere in physical memory, if it weren't for `boot_aps`.
 
 
 ## Exercise #3
+
+> *Modify `mem_init_mp()` (in `kern/pmap.c`) to map per-CPU stacks*
+> *starting at `KSTACKTOP`, as shown in `inc/memlayout.h`. The size*
+> *of each stack is `KSTKSIZE` bytes plus `KSTKGAP` bytes of unmapped*
+> *guard pages. Your code should pass the new check in*
+> *`check_kern_pgdir()`.*
