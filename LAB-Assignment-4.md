@@ -211,11 +211,15 @@ trap_init_percpu(void)
 
 > - *In `i386_init()`, acquire the lock before the BSP wakes up the*
 >   *other CPUs.*
-
-    In mp_main(), acquire the lock after initializing the AP, and then call sched_yield() to start running environments on this AP.
-    In trap(), acquire the lock when trapped from user mode. To determine whether a trap happened in user mode or in kernel mode, check the low bits of the tf_cs.
-    In env_run(), release the lock right before switching to user mode. Do not do that too early or too late, otherwise you will experience races or deadlocks.
-
+> - *In `mp_main()`, acquire the lock after initializing the AP,*
+>   *and then call `sched_yield()` to start running environments on*
+>   *this AP.*
+> - *In `trap()`, acquire the lock when trapped from user mode. To*
+>   *determine whether a trap happened in user mode or in kernel*
+>   *mode, check the low bits of the `tf_cs`.*
+> - *In `env_run()`, release the lock right before switching to*
+>   *user mode. Do not do that too early or too late, otherwise*
+>   *you will experience races or deadlocks.*
 
 > *Apply the big kernel lock as described above, by calling*
 > *`lock_kernel()` and `unlock_kernel()` at the proper locations.*
