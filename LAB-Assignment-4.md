@@ -173,3 +173,49 @@ mem_init_mp(void)
 > *incorrect when running on other CPUs. Change the code so that it*
 > *can work on all CPUs. (Note: your new code should not use the*
 > *global ts variable any more.)*
+
+### `trap_init_percpu`
+
+``` c
+void
+trap_init_percpu(void)
+{
+	size_t i = cpunum();
+	// Setup a TSS so that we get the right stack
+	// when we trap to the kernel.
+	thiscpu->cpu_ts.ts_esp0 = KSTACKTOP - i * (KSTKSIZE + KSTKGAP);
+	thiscpu->cpu_ts.ts_ss0 = GD_KD;
+        thiscpu->cpu_ts.ts_iomb = sizeof(struct Taskstate);
+
+	// Initialize the TSS slot of the GDT.
+	gdt[(GD_TSS0 >> 3) + i] = SEG16(STS_T32A, (uint32_t) (&thiscpu->cpu_ts),
+					sizeof(struct Taskstate) - 1, 0);
+	gdt[(GD_TSS0 >> 3) + i].sd_s = 0;
+
+	// Load the TSS selector (like other segment selectors, the
+	// bottom three bits are special; we leave them 0)
+	ltr(GD_TSS0 + i * sizeof(struct Segdesc));
+
+
+	lidt(&idt_pd);
+}
+```
+
+
+## Exercise #5
+
+> *`kern/spinlock.h` declares the big kernel lock, namely*
+> *`kernel_lock`. It also provides `lock_kernel()` and*
+> *`unlock_kernel()`, shortcuts to acquire and release the lock. You*
+> *should apply the big kernel lock at four locations:*
+
+> - *In `i386_init()`, acquire the lock before the BSP wakes up the*
+>   *other CPUs.*
+
+    In mp_main(), acquire the lock after initializing the AP, and then call sched_yield() to start running environments on this AP.
+    In trap(), acquire the lock when trapped from user mode. To determine whether a trap happened in user mode or in kernel mode, check the low bits of the tf_cs.
+    In env_run(), release the lock right before switching to user mode. Do not do that too early or too late, otherwise you will experience races or deadlocks.
+
+
+> *Apply the big kernel lock as described above, by calling*
+> *`lock_kernel()` and `unlock_kernel()` at the proper locations.*
