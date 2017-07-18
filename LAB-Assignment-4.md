@@ -141,3 +141,35 @@ anywhere in physical memory, if it weren't for `boot_aps`.
 > *of each stack is `KSTKSIZE` bytes plus `KSTKGAP` bytes of unmapped*
 > *guard pages. Your code should pass the new check in*
 > *`check_kern_pgdir()`.*
+
+### `mem_init_mp`
+
+``` c
+static void
+mem_init_mp(void)
+{
+	size_t i;
+	uint32_t top;
+
+	for (i = 0; i < NCPU; i++) {
+		top = KSTACKTOP - i * (KSTKSIZE + KSTKGAP);
+		boot_map_region(kern_pgdir,
+				top - KSTKSIZE,
+				ROUNDUP(KSTKSIZE, PGSIZE),
+				PADDR(percpu_kstacks[i]),
+				PTE_W | PTE_P);
+	}
+
+}
+```
+
+`check_kern_pgdir()` now succeeds.
+
+
+## Exercise #4
+
+> *The code in `trap_init_percpu()` (`kern/trap.c`) initializes the*
+> *TSS and TSS descriptor for the BSP. It worked in Lab 3, but is*
+> *incorrect when running on other CPUs. Change the code so that it*
+> *can work on all CPUs. (Note: your new code should not use the*
+> *global ts variable any more.)*
