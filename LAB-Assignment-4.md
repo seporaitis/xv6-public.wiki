@@ -223,3 +223,80 @@ trap_init_percpu(void)
 
 > *Apply the big kernel lock as described above, by calling*
 > *`lock_kernel()` and `unlock_kernel()` at the proper locations.*
+
+
+### `i386_init()`
+
+``` c
+// ...
+	// Lab 4 multitasking initialization functions
+	pic_init();
+
+	// Acquire the big kernel lock before waking up APs
+	lock_kernel();
+
+	// Starting non-boot CPUs
+	boot_aps();
+// ...
+```
+
+### `mp_main()`
+
+``` c
+// ...
+    // Now that we have finished some basic setup, call sched_yield()
+	// to start running processes on this CPU.  But make sure that
+	// only one CPU can enter the scheduler at a time!
+	//
+	lock_kernel();
+	sched_yield();
+// ...
+```
+
+
+### `trap()`
+
+``` c
+// ...
+	if ((tf->tf_cs & 3) == 3) {
+		// Trapped from user mode.
+		// Acquire the big kernel lock before doing any
+		// serious kernel work.
+		lock_kernel();
+		assert(curenv);
+// ...
+```
+
+
+### `env_run()`
+
+``` c
+// ...
+	unlock_kernel();
+	env_pop_tf(&curenv->env_tf);
+// ...
+```
+
+
+> *It seems that using the big kernel lock guarantees that only one*
+> *CPU can run the kernel code at a time. Why do we still need*
+> *separate kernel stacks for each CPU? Describe a scenario in which*
+> *using a shared kernel stack will go wrong, even with the*
+> *protection of the big kernel lock.*
+
+The big kernel lock is used for locking shared resources. If the
+processors share the same stack and two processors happen to execute a
+syscall at the same time - the kernel stack would get intermixed
+pushes from the two processors, causing chaos.
+
+
+## Exercise #6
+
+> *Implement round-robin scheduling in `sched_yield()` as described*
+> *above. Don't forget to modify `syscall()` to dispatch*
+> *`sys_yield()`.*
+>
+> *Make sure to invoke `sched_yield()` in `mp_main`.*
+>
+> *Modify `kern/init.c` to create three (or more!) environments that*
+> *all run the program `user/yield.c`.*
