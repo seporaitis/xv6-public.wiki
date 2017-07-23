@@ -300,3 +300,91 @@ pushes from the two processors, causing chaos.
 >
 > *Modify `kern/init.c` to create three (or more!) environments that*
 > *all run the program `user/yield.c`.*
+
+
+### `sched_yield()`
+
+``` c
+void
+sched_yield(void)
+{
+	int i, envidx;
+	int curidx = curenv ? ENVX(curenv->env_id) : 0;
+	for (i = 0; i < NENV; i++) {
+		envidx = ENVX(curidx + i);
+		if (envs[envidx].env_status == ENV_RUNNABLE) {
+			env_run(&envs[envidx]);
+		}
+	}
+	if (curenv && curenv->env_status == ENV_RUNNABLE) {
+		env_run(curenv);
+	}
+
+	// sched_halt never returns
+	sched_halt();
+}
+```
+
+### `syscall()`
+
+``` c
+// ...
+  	case SYS_yield:
+	sys_yield();
+	return 0;
+// ...
+```
+
+### `i386_init()`
+
+``` c
+// ...
+#if defined(TEST)
+	// Don't touch -- used by grading script!
+	ENV_CREATE(TEST, ENV_TYPE_USER);
+#else
+	// Touch all you want.
+	ENV_CREATE(user_yield, ENV_TYPE_USER);
+	ENV_CREATE(user_yield, ENV_TYPE_USER);
+	ENV_CREATE(user_yield, ENV_TYPE_USER);
+#endif // TEST*
+// ...
+```
+
+
+> *In your implementation of `env_run()` you should have called*
+> *`lcr3()`. Before and after the call to `lcr3()`, your code makes*
+> *references (at least it should) to the variable `e`, the argument*
+> *to `env_run`. Upon loading the `%cr3` register, the addressing*
+> *context used by the MMU is instantly changed. But a virtual*
+> *address (namely `e`) has meaning relative to a given address*
+> *context--the address context specifies the physical address to*
+> *which the virtual address maps. Why can the pointer `e` be*
+> *dereferenced both before and after the addressing switch?*
+
+Because `e` points to an element in `envs`, which was allocated using
+`boot_alloc` and later mapped in `mem_init` to be part of
+`kern_pgdir`. `kern_pgdir` is copied over to each environment
+`env_pgdir` by `env_setup_vm()` call, thus making sure that virtual
+address `e` points to the same place inside an environment and inside
+the kernel.
+
+> *Whenever the kernel switches from one environment to another, it*
+> *must ensure the old environment's registers are saved so they can*
+> *be restored properly later. Why? Where does this happen?*
+
+The environments should not be aware of the context switch. CPU saves
+`%eip`, kernel saves the state of the rest of the registers in
+`trapentry.S` with `pushal` instruction in `_alltraps`. `env_pop_tf`
+uses `popal` to restore them to previous state.
+
+
+## Exercise #7
+
+> *Implement the system calls described above in*
+> *`kern/syscall.c`. You will need to use various functions in*
+> *`kern/pmap.c` and `kern/env.c`, particularly `envid2env()`. For*
+> *now, whenever you call `envid2env()`, pass `1` in the `checkperm`*
+> *parameter. Be sure you check for any invalid system call*
+> *arguments, returning `-E_INVAL` in that case. Test your JOS kernel*
+> *with `user/dumbfork` and make sure it works before proceeding.*
