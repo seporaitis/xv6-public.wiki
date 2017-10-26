@@ -388,3 +388,164 @@ uses `popal` to restore them to previous state.
 > *parameter. Be sure you check for any invalid system call*
 > *arguments, returning `-E_INVAL` in that case. Test your JOS kernel*
 > *with `user/dumbfork` and make sure it works before proceeding.*
+
+
+### `sys_exofork()`
+
+``` c
+static envid_t
+sys_exofork(void)
+{
+    struct Env *env;
+    int result = env_alloc(&env, curenv ? curenv->env_id : 0);
+    if (result < 0) {
+        return result;
+    }
+
+    env->env_status = ENV_NOT_RUNNABLE;
+    env->env_tf = curenv->env_tf;
+    env->env_tf.tf_regs.reg_eax = 0;
+
+    return env->env_id;
+}
+```
+
+### `sys_env_set_status()`
+
+``` c
+static int
+sys_env_set_status(envid_t envid, int status)
+{
+    if (status != ENV_RUNNABLE && status != ENV_NOT_RUNNABLE) {
+        return -E_INVAL;
+    }
+
+    struct Env *env;
+    if (envid2env(envid, &env, 1) != 0) {
+        return -E_BAD_ENV;
+    }
+    env->env_status = status;
+
+    return 0;
+}
+```
+
+### `sys_page_alloc()`
+
+``` c
+static int
+sys_page_alloc(envid_t envid, void *va, int perm)
+{
+    struct Env *env;
+    if (envid2env(envid, &env, 1) != 0) {
+        return -E_BAD_ENV;
+    }
+
+    if ((uint32_t)va >= UTOP) {
+        return -E_INVAL;
+    }
+
+    if (ROUNDUP(va, PGSIZE) != va) {
+        return -E_INVAL;
+    }
+
+    if ((perm & (PTE_U | PTE_P)) != (PTE_U | PTE_P) || (perm & (~PTE_SYSCALL))) {
+        return -E_INVAL;
+    }
+
+    struct PageInfo *pi = page_alloc(ALLOC_ZERO);
+    if (pi == NULL) {
+    return -E_NO_MEM;
+    }
+    pi->pp_ref++;
+
+    if (page_insert(env->env_pgdir, pi, va, perm) != 0) {
+        page_free(pi);
+        return -E_NO_MEM;
+    }
+
+    return 0;
+}
+```
+
+### `sys_page_map()`
+
+``` c
+static int
+sys_page_map(envid_t srcenvid, void *srcva,
+    envid_t dstenvid, void *dstva, int perm)
+{
+
+    struct Env *srcenv;
+    if (envid2env(srcenvid, &srcenv, 1) != 0) {
+        return -E_BAD_ENV;
+    }
+
+    struct Env *dstenv;
+    if (envid2env(dstenvid, &dstenv, 1) != 0) {
+        return -E_BAD_ENV;
+    }
+
+    if ((uint32_t)srcva >= UTOP) {
+        return -E_INVAL;
+    }
+
+    if (ROUNDUP(srcva, PGSIZE) != srcva) {
+        return -E_INVAL;
+    }
+
+    if ((uint32_t)dstva >= UTOP) {
+        return -E_INVAL;
+    }
+
+    if (ROUNDUP(dstva, PGSIZE) != dstva) {
+        return -E_INVAL;
+    }
+
+    if ((perm & (PTE_U | PTE_P)) != (PTE_U | PTE_P) || (perm & (~PTE_SYSCALL))) {
+        return -E_INVAL;
+    }
+
+    pte_t *srcpte;
+    struct PageInfo *srcpi = page_lookup(srcenv->env_pgdir, srcva, &srcpte);
+    if (srcpi == NULL) {
+        return -E_INVAL;
+    }
+
+    if (((*srcpte) & PTE_W) == 0 && ((perm & PTE_W) == PTE_W)) {
+        return -E_INVAL;
+    }
+
+    int result = page_insert(dstenv->env_pgdir, srcpi, dstva, perm);
+    if (result != 0) {
+        return result;
+    }
+
+    return 0;
+}
+```
+
+### `sys_page_unmap()`
+
+``` c
+static int
+sys_page_unmap(envid_t envid, void *va)
+{
+    struct Env *env;
+    if (envid2env(envid, &env, 1) != 0) {
+        return -E_BAD_ENV;
+    }
+
+    if ((uint32_t)va >= UTOP) {
+        return -E_INVAL;
+    }
+
+    if (ROUNDUP(va, PGSIZE) != va) {
+        return -E_INVAL;
+    }
+
+    page_remove(env->env_pgdir, va);
+
+    return 0;
+}
+```
