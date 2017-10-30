@@ -556,3 +556,30 @@ sys_page_unmap(envid_t envid, void *va)
 > *Implement the `sys_env_set_pgfault_upcall` system call. Be sure to*
 > *enable permission checking when looking up the environment ID of*
 > *the target environment, since this is a "dangerous" system call.*
+
+
+### `sys_env_set_pgfault_upcall()`
+
+``` c
+static int
+sys_env_set_pgfault_upcall(envid_t envid, void *func)
+{
+	struct Env *env;
+	if (envid2env(envid, &env, 1) != 0) {
+		return -E_BAD_ENV;
+	}
+
+	env->env_pgfault_upcall = func;
+
+	return 0;
+}
+```
+
+
+## Exercise #9
+
+> *Implement the code in `page_fault_handler` in `kern/trap.c`*
+> *required to dispatch page faults to the user-mode handler. Be sure*
+> *to take appropriate precautions when writing into the exception*
+> *stack. (What happens if the user environment runs out of space on*
+> *the exception stack?)*
