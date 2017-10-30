@@ -316,7 +316,7 @@ sched_yield(void)
 			env_run(&envs[envidx]);
 		}
 	}
-	if (curenv && curenv->env_status == ENV_RUNNABLE) {
+	if (curenv && curenv->env_status == ENV_RUNNING) {
 		env_run(curenv);
 	}
 
@@ -455,7 +455,7 @@ sys_page_alloc(envid_t envid, void *va, int perm)
 
     struct PageInfo *pi = page_alloc(ALLOC_ZERO);
     if (pi == NULL) {
-    return -E_NO_MEM;
+        return -E_NO_MEM;
     }
     pi->pp_ref++;
 
@@ -549,3 +549,10 @@ sys_page_unmap(envid_t envid, void *va)
     return 0;
 }
 ```
+
+
+## Exercise #8
+
+> *Implement the `sys_env_set_pgfault_upcall` system call. Be sure to*
+> *enable permission checking when looking up the environment ID of*
+> *the target environment, since this is a "dangerous" system call.*
