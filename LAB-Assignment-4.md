@@ -583,3 +583,49 @@ sys_env_set_pgfault_upcall(envid_t envid, void *func)
 > *to take appropriate precautions when writing into the exception*
 > *stack. (What happens if the user environment runs out of space on*
 > *the exception stack?)*
+
+``` c
+void
+page_fault_handler(struct Trapframe *tf)
+{
+	uint32_t fault_va;
+
+	// Read processor's CR2 register to find the faulting address
+	fault_va = rcr2();
+
+	// Handle kernel-mode page faults.
+
+	if (tf->tf_cs == GD_KT) {
+		print_trapframe(tf);
+		panic("kernel fault va %08x\n", fault_va);
+	}
+
+	if (curenv->env_pgfault_upcall) {
+		uintptr_t stacktop;
+		if (tf->tf_esp >= UXSTACKTOP - PGSIZE && tf->tf_esp < UXSTACKTOP)
+			stacktop = tf->tf_esp - 4;
+		else
+			stacktop = UXSTACKTOP;
+
+		struct UTrapframe *utf = (struct UTrapframe *)stacktop - sizeof(struct UTrapframe);
+
+		user_mem_assert(curenv, utf, sizeof(struct UTrapframe), PTE_U | PTE_W);
+
+		utf->utf_fault_va = fault_va;
+		utf->utf_err = tf->tf_err;
+		utf->utf_regs = tf->tf_regs;
+		utf->utf_eflags = tf->tf_eflags;
+		utf->utf_esp = tf->tf_esp;
+		tf->tf_esp = (uintptr_t)utf;
+		tf->tf_eip = (uintptr_t)curenv->env_pgfault_upcall;
+
+		env_run(curenv);
+	}
+
+	cprintf("[%08x] user fault va %08x ip %08x\n",
+		curenv->env_id, fault_va, tf->tf_eip);
+	print_trapframe(tf);
+	env_destroy(curenv);
+}
+
+```
